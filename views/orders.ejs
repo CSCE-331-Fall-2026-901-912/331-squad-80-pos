@@ -38,9 +38,12 @@
                             </div>
                             <ul class="order-row-items">
                                 <% order.items.forEach(function(item) { %>
-                                    <li><%= item.quantity %> × <%= item.name %> <span>(<%= money(item.unit_price) %> each)</span></li>
+                                    <li><%= item.quantity %> × <%= item.name %> <span>(<%= item.is_reward_redemption ? 'Free reward drink' : `${money(item.unit_price)} each` %>)</span></li>
                                 <% }); %>
                             </ul>
+                            <% if (Number(order.rewards_drinks_redeemed) > 0) { %>
+                                <p><%= order.rewards_drinks_redeemed %> rewards drink(s) redeemed · <%= money(Number(order.rewards_discount_cents) / 100) %> discount</p>
+                            <% } %>
                         </li>
                     <% }); %>
                 </ol>
