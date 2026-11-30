@@ -843,7 +843,23 @@ async function renderRecentOrders(req, res) {
              ORDER BY o.order_id DESC;`
         );
 
-        res.render('orders', {orders: query_res.rows, managerView: req.path === '/manager/orders'});
+        const managerView = req.path === '/manager/orders';
+
+        const orders = managerView
+            ? query_res.rows
+            : query_res.rows.map(order => ({
+                order_id: order.order_id,
+                placed_at: order.placed_at,
+                items: order.items.map(item => ({
+                    name: item.name,
+                    quantity: item.quantity
+                }))
+            }));
+
+        res.render('orders', {
+            orders,
+            managerView
+        });
     } catch (err) {
         console.error('Error executing query:', err);
         res.status(500).send('Server error retrieving orders from database.');
