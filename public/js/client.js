@@ -176,7 +176,7 @@ function setupMenu(cart) {
             button.setAttribute('aria-pressed', String(button.dataset.category === category));
         });
         view.querySelector('h1')?.focus();
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        window.scrollTo({top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'});
     }
 
     categoryButtons.forEach(button => {
@@ -192,7 +192,7 @@ function setupMenu(cart) {
             categoryNav.hidden = true;
             categoryView.hidden = false;
             lastCategoryButton?.focus();
-            window.scrollTo({ top: 0, behavior: 'smooth' });
+            window.scrollTo({top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'});
         });
     });
     /* added to support item customization and editing Landon Ward sprint 2 */
@@ -581,6 +581,9 @@ function setupKioskAccessibility() {
     const controls = document.querySelector('.kiosk-text-controls');
     if (!controls) return;
     const status = controls.querySelector('output');
+    status.setAttribute('aria-live', 'polite');
+    status.setAttribute('aria-atomic', 'true');
+    status.setAttribute('aria-label', 'Text size');
     const decrease = controls.querySelector('[data-text-change="-1"]');
     const increase = controls.querySelector('[data-text-change="1"]');
     let size = 100;
@@ -636,6 +639,8 @@ function setupKioskContrast() {
     function applyContrast(enabled) {
         root.toggleAttribute('data-kiosk-high-contrast', enabled);
         button.textContent = enabled ? 'Low contrast' : 'High contrast';
+        button.setAttribute('aria-label', enabled ? 'Switch to low contrast mode' : 'Switch to high contrast mode');
+        button.removeAttribute('aria-pressed');
     }
 
     function restoreContrast() {
