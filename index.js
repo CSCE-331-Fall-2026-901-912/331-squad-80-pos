@@ -3,7 +3,7 @@ const { Pool } = require('pg');
 const session = require('express-session');
 const PgStore = require('connect-pg-simple')(session);
 const { rateLimit } = require('express-rate-limit');
-const { scrypt, timingSafeEqual } = require('node:crypto');
+const { createHmac, randomInt, scrypt, timingSafeEqual } = require('node:crypto');
 const { promisify } = require('node:util');
 const { registerCustomerApi } = require('./customer-api');
 require('dotenv').config();
@@ -185,12 +185,13 @@ app.get('/kiosk', async (req, res) => {
         const items = query_res.rows;
         
         // Extract unique, non-null categories from the database items
-        const categories = [...new Set(items.map(item => item.category).filter(Boolean))];
+        const categories = [...new Set([...items.map(item => item.category).filter(Boolean), 'Seasonal'])];
         
         const data = { 
             name: 'menu_items', 
             items: items,
             categories: categories, 
+            mysteryPriceCents: MYSTERY_PRICE_CENTS
         };
         
         res.render('index', data);
@@ -215,11 +216,88 @@ const ADD_ON_PRICES = {
     'crystal-boba': 50,
     'cheese-foam': 100
 };
+
+const MYSTERY_PRICE_CENTS = 850;
+const MYSTERY_CATEGORIES = ['Milk Tea', 'Fruit & Green Tea', 'Slush & Latte', 'Seasonal'];
+const SUGAR_LEVELS = ['0%', '25%', '50%', '75%', '100%'];
+const ICE_LEVELS = ['No ice', 'Less ice', 'Regular ice', 'Extra ice'];
+
 const GUEST_CUSTOMER_ID = 0;
 const DEFAULT_EMPLOYEE_ID = 1;
 const REWARDS_POINTS_PER_DOLLAR = 10;
 const REWARDS_POINTS_PER_DRINK = 500;
 const REWARDS_EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function signMysteryDrink(id, sugar, ice, addons) {
+    return createHmac('sha256', sessionSecret)
+        .update(JSON.stringify(['mystery-drink', Number(id), sugar, ice, [...addons].sort()]))
+        .digest('hex');
+}
+
+app.get('/api/kiosk/mystery-drink', async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+
+    try {
+        const { rows } = await pool.query(
+            `SELECT menu_item_id, name, category
+             FROM menuitem
+             WHERE category = ANY($1)
+               AND is_available = 1
+               AND quantity_in_stock > 0
+               AND lower(btrim(name)) <> 'mystery drink'
+             ORDER BY menu_item_id`,
+            [MYSTERY_CATEGORIES]
+        );
+
+        const categories = MYSTERY_CATEGORIES.filter(category =>
+            rows.some(item => item.category === category)
+        );
+
+        if (!categories.length) {
+            return res.status(409).json({ error: 'Mystery Drink is sold out.' });
+        }
+
+        const pick = options => options[randomInt(options.length)];
+        const category = pick(categories);
+        const drinks = rows.filter(item => item.category === category);
+        const drink = pick(drinks);
+        const sugar = pick(SUGAR_LEVELS);
+        const ice = pick(ICE_LEVELS);
+        const addonOptions = Object.keys(ADD_ON_PRICES);
+        const remaining = [...addonOptions];
+        const count = randomInt(1, 5);
+        const addons = Array.from(
+            { length: count },
+            () => remaining.splice(randomInt(remaining.length), 1)[0]
+        );
+        const id = String(drink.menu_item_id);
+
+        res.json({
+            categories,
+            category,
+            drinks: drinks.map(item => ({
+                id: String(item.menu_item_id),
+                name: item.name
+            })),
+            sugarOptions: SUGAR_LEVELS,
+            iceOptions: ICE_LEVELS,
+            addonOptions,
+            line: {
+                id,
+                name: `Mystery Drink · ${drink.name}`,
+                baseCents: MYSTERY_PRICE_CENTS,
+                sugar,
+                ice,
+                addons,
+                quantity: 1,
+                mysteryToken: signMysteryDrink(id, sugar, ice, addons)
+            }
+        });
+    } catch (error) {
+        console.error('Error preparing Mystery Drink:', error);
+        res.status(500).json({ error: 'Could not load the wheel. Please try again.' });
+    }
+});
 
 function normalizeRewardsEmail(value) {
     if (typeof value !== 'string') return null;
@@ -296,20 +374,9 @@ async function handleOrder(req, res, customerAccountId = null) {
             0
         );
 
-        const validSugarLevels = [
-            '0%', '25%', '50%', '75%', '100%'
-        ];
-
-        const validIceLevels = [
-            'No ice',
-            'Less ice',
-            'Regular ice',
-            'Extra ice'
-        ];
-
         if (
-            !validSugarLevels.includes(line.sugar) ||
-            !validIceLevels.includes(line.ice) ||
+            !SUGAR_LEVELS.includes(line.sugar) ||
+            !ICE_LEVELS.includes(line.ice) ||
             !Array.isArray(line.addons)
         ) {
             return res.status(400).json({
@@ -317,8 +384,24 @@ async function handleOrder(req, res, customerAccountId = null) {
             });
         }
 
+        const mystery = line.mysteryToken !== undefined;
+
+        if (mystery && (
+            typeof line.mysteryToken !== 'string' ||
+            !/^[a-f0-9]{64}$/.test(line.mysteryToken) ||
+            !timingSafeEqual(
+                Buffer.from(line.mysteryToken, 'hex'),
+                Buffer.from(signMysteryDrink(menuItemId, line.sugar, line.ice, addons), 'hex')
+            )
+        )) {
+            return res.status(400).json({
+                error: 'The Mystery Drink selection is invalid. Please spin again.'
+            });
+        }
+
         parsed.push({
             menuItemId,
+            mystery,
             quantity,
             addonCents,
             sugar: line.sugar,
@@ -437,7 +520,9 @@ async function handleOrder(req, res, customerAccountId = null) {
 
         const pricedDetails = parsed.map(line => ({
             ...line,
-            unitCents: baseCents.get(line.menuItemId) + line.addonCents
+            unitCents: line.mystery
+                ? MYSTERY_PRICE_CENTS
+                : baseCents.get(line.menuItemId) + line.addonCents
         }));
 
         let rewardsAccount = null;

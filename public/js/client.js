@@ -137,12 +137,13 @@ function addonsTotalCents(addonIds) {
 }
 
 function configuredPriceCents(line) {
-    return line.baseCents + addonsTotalCents(line.addons);
+    return line.baseCents + (line.mysteryToken ? 0 : addonsTotalCents(line.addons));
 }
 
 function configurationKey(line) {
     return JSON.stringify([
         line.id,
+        Boolean(line.mysteryToken),
         line.sugar,
         line.ice,
         [...line.addons].sort()
@@ -233,14 +234,14 @@ function setupMenu(cart) {
 
     function editLine(index) {
         const line = cart[index];
-        if (!line) return;
+        if (!line || line.mysteryToken) return;
         const card = document.querySelector(`.item-card[data-item-id="${CSS.escape(line.id)}"]`);
         // If the drink was removed or sold out since it was added, don't open the editor
         if (!card || card.classList.contains('sold-out')) return;
         openCustomization(drinkFromCard(card), line, index);
     }
 
-    document.querySelectorAll('.item-card').forEach(card => {
+    document.querySelectorAll('.item-card[data-item-id]').forEach(card => {
         card.addEventListener('click', () => {
             if (card.classList.contains('sold-out')) return;
             openCustomization(drinkFromCard(card));
@@ -257,6 +258,7 @@ function setupMenu(cart) {
     form.addEventListener('submit', event => {
         event.preventDefault();
         if (!selectedDrink) return;
+
         const editedIndex = editingIndex;
         const line = {
             id: selectedDrink.id,
@@ -264,40 +266,52 @@ function setupMenu(cart) {
             baseCents: selectedDrink.baseCents,
             sugar: document.getElementById('sugar-level').value,
             ice: document.getElementById('ice-level').value,
-            addons: Array.from(form.querySelectorAll('input[name="addons"]:checked'), input => input.value).sort(),
-            quantity: editingIndex !== null ? cart[editingIndex].quantity : 1
+            addons: Array.from(
+                form.querySelectorAll('input[name="addons"]:checked'),
+                input => input.value
+            ).sort(),
+            quantity: editedIndex !== null ? cart[editedIndex].quantity : 1
         };
+
+        if (!storeLine(line, editedIndex)) {
+            storageError.hidden = false;
+            return;
+        }
+
+        storageError.hidden = true;
+        dialog.close();
+
+        if (editedIndex !== null) {
+            const rows = cartItemsList.querySelectorAll('.cart-item-row');
+            rows[Math.min(editedIndex, rows.length - 1)]?.querySelectorAll('button')[2]?.focus();
+        }
+    });
+
+    setupMysteryDrink(line => storeLine(line, null));
+
+    function storeLine(line, editedIndex) {
         const nextCart = cart.map(item => ({ ...item, addons: [...item.addons] }));
 
-        if (editingIndex !== null) nextCart.splice(editingIndex, 1);
+        if (editedIndex !== null) nextCart.splice(editedIndex, 1);
 
         const key = configurationKey(line);
         const existingLine = nextCart.find(item => configurationKey(item) === key);
 
         if (existingLine) {
             existingLine.quantity += line.quantity;
-        } else if (editingIndex !== null) {
-            nextCart.splice(editingIndex, 0, line);   // keep its spot in the list
+        } else if (editedIndex !== null) {
+            nextCart.splice(editedIndex, 0, line);
         } else {
             nextCart.push(line);
         }
 
-        if (!saveCart(nextCart)) {
-            storageError.hidden = false;
-            return;
-        }
+        if (!saveCart(nextCart)) return false;
 
         cart.splice(0, cart.length, ...nextCart);
-        storageError.hidden = true;
         renderMenuCart(cartItemsList, cartTotal, cart, changeQuantity, editLine);
         updateCartBadge(cart);
-        dialog.close();
-        if (editedIndex !== null) {
-            const rows = cartItemsList.querySelectorAll('.cart-item-row');
-            rows[Math.min(editedIndex, rows.length - 1)]?.querySelectorAll('button')[2]?.focus();
+        return true;
     }
-
-    });
 
     function changeQuantity(index, delta, buttonIndex) {
         const next = cart.map(line => ({
@@ -404,6 +418,7 @@ function renderMenuCart(list, total, cart, changeQuantity, editLine) {
             const button = document.createElement('button');
             button.type = 'button';
             button.textContent = label;
+            button.hidden = label === 'Edit' && Boolean(line.mysteryToken);
             button.setAttribute('aria-label', `${action} ${description}`);
             button.addEventListener('click', onClick);
             controls.append(button);
@@ -448,8 +463,8 @@ function renderCheckout(cart, confirmedOrder = null) {
 
     let orderTotalCents = 0;
     cart.forEach((line, index) => {
-        const addonTotal = addonsTotalCents(line.addons);
-        const perDrinkTotal = line.baseCents + addonTotal;
+        const addonTotal = line.mysteryToken ? 0 : addonsTotalCents(line.addons);
+        const perDrinkTotal = configuredPriceCents(line);
         const lineTotal = perDrinkTotal * line.quantity;
         orderTotalCents += lineTotal;
 
@@ -465,7 +480,7 @@ function renderCheckout(cart, confirmedOrder = null) {
         quantity.className = 'checkout-quantity';
         quantity.textContent = `Quantity: ${line.quantity}`;
         heading.append(name, quantity);
-        if (!confirmed) {
+        if (!confirmed && !line.mysteryToken) {
             const edit = document.createElement('a');
             edit.className = 'checkout-edit';
             edit.href = `/kiosk?edit=${index}`;
@@ -480,7 +495,12 @@ function renderCheckout(cart, confirmedOrder = null) {
         appendChoice(choices, `Ice: ${line.ice} · Free`);
         line.addons.forEach(id => {
             const addon = ADD_ONS_BY_ID.get(id);
-            if (addon) appendChoice(choices, `${addon.label} · +${formatMoney(addon.priceCents)}`);
+            if (!addon) return;
+
+            const price = line.mysteryToken
+                ? 'Included'
+                : `+${formatMoney(addon.priceCents)}`;
+            appendChoice(choices, `${addon.label} · ${price}`);
         });
 
         const breakdown = document.createElement('div');
