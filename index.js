@@ -739,7 +739,7 @@ registerCustomerApi(app, {
 
 
 // Recent Orders Page
-app.get('/orders', async (req, res) => {
+async function renderRecentOrders(req, res) {
     try {
         const query_res = await pool.query(
             `SELECT o.order_id, o.total_cost, o.rewards_discount_cents, o.rewards_drinks_redeemed,
@@ -758,12 +758,15 @@ app.get('/orders', async (req, res) => {
              ORDER BY o.order_id DESC;`
         );
 
-        res.render('orders', { orders: query_res.rows });
+        res.render('orders', {orders: query_res.rows, managerView: req.path === '/manager/orders'});
     } catch (err) {
         console.error('Error executing query:', err);
         res.status(500).send('Server error retrieving orders from database.');
     }
-});
+}
+
+app.get('/orders', renderRecentOrders);
+app.get('/manager/orders', renderRecentOrders);
 
 // Manager Menu Page
 app.get('/manager', async (req, res) => {

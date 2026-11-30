@@ -11,12 +11,20 @@
 </head>
 <body>
     <header class="navbar">
-        <a class="logo" href="/" aria-label="Return to menu">Menu</a>
-        <nav class="nav-links" aria-label="Main">
-            <a class="nav-link" href="/orders" aria-current="page">Orders</a>
-            <a class="nav-link" href="/manager">Manager</a>
-            <a href="/checkout" class="checkout-btn">Checkout</a>
-        </nav>
+        <% if (managerView) { %>
+            <span class="logo">Manager</span>
+            <nav class="nav-links" aria-label="Manager tools">
+                <a class="nav-link" href="/manager/orders" aria-current="page">Orders</a>
+                <a class="nav-link" href="/manager">Manager</a>
+                <a class="nav-link" href="/manager/sales">Sales report</a>
+            </nav>
+        <% } else { %>
+            <a class="logo" href="/" aria-label="Return to menu">Menu</a>
+            <nav class="nav-links" aria-label="Main">
+                <a class="nav-link" href="/orders" aria-current="page">Orders</a>
+                <a href="/checkout" class="checkout-btn">Checkout</a>
+            </nav>
+        <% } %>
     </header>
 
     <main class="checkout-page">
