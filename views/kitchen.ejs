@@ -6,15 +6,11 @@
     <title>Kitchen Display</title>
     <link rel="stylesheet" href="/css/style.css">
     <link rel="stylesheet" href="/css/kitchen-accessibility.css">
-    <%- include('partials/language-selector') %>
-
+    <script src="/js/translation.js" defer></script>
     <% if (kitchenUnlocked) { %>
-        <script src="/js/translation.js" defer></script>
         <script src="/js/kitchen.js" defer></script>
         <script src="/js/kitchen-accessibility.js" defer></script>
 
-        <%- include('partials/language-selector') %>
-        
     <% } %>
 </head>
 <body data-page="kitchen">
@@ -25,6 +21,8 @@
         <a class="logo" href="/" aria-label="Return to the POS portal">
             Kitchen
         </a>
+
+        <%- include('partials/language-selector') %>
 
         <p id="kitchen-status" class="kitchen-status" role="status">
             Loading orders…

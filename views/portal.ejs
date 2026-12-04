@@ -8,10 +8,17 @@
 
     <link rel="stylesheet" href="/css/style.css">
     <script src="/js/translation.js" defer></script>
-    <%- include('partials/language-selector') %>
 </head>
 
 <body>
+    <header class="navbar">
+        <a class="logo" href="/" aria-label="POS portal">
+            <%= vendor %>
+        </a>
+
+        <%- include('partials/language-selector') %>
+    </header>
+
     <main class="checkout-page">
         <section class="checkout-card">
             <h1><%= vendor %> (<%= team %>)</h1>

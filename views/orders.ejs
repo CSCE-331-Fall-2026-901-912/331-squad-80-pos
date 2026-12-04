@@ -9,7 +9,6 @@
     <title>Recent Orders</title>
     <link rel="stylesheet" href="/css/style.css">
     <script src="/js/translation.js" defer></script>
-    <%- include('partials/language-selector') %>
 </head>
 <body>
     <header class="navbar">
@@ -27,6 +26,8 @@
                 <a href="/checkout" class="checkout-btn">Checkout</a>
             </nav>
         <% } %>
+
+        <%- include('partials/language-selector') %>
     </header>
 
     <main class="checkout-page">

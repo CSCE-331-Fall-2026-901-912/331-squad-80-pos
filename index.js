@@ -179,6 +179,7 @@ const { registerSalesReport } = require('./sales-report');
 registerSalesReport(app, pool);
 
 
+
 // -----------------------------------------
 // Azure Translator API
 // -----------------------------------------
@@ -193,15 +194,26 @@ const limitTranslationRequests = rateLimit({
 });
 
 app.post('/api/translate', limitTranslationRequests, async (req, res) => {
-    const text = req.body?.text;
     const targetLanguage = req.body?.to;
 
-    // Validate the incoming translation request.
+    // Support both the old single-text format and the new batch format.
+    const isBatchRequest = Array.isArray(req.body?.texts);
+
+    const texts = isBatchRequest
+        ? req.body.texts
+        : [req.body?.text];
+
+    // Validate the incoming request.
     if (
-        typeof text !== 'string' ||
-        text.trim().length === 0 ||
-        text.length > 5000 ||
-        !supportedLanguages.includes(targetLanguage)
+        !supportedLanguages.includes(targetLanguage) ||
+        !Array.isArray(texts) ||
+        texts.length === 0 ||
+        texts.length > 100 ||
+        !texts.every(text =>
+            typeof text === 'string' &&
+            text.trim().length > 0 &&
+            text.length <= 5000
+        )
     ) {
         return res.status(400).json({
             error: 'Invalid translation request.'
@@ -215,17 +227,18 @@ app.post('/api/translate', limitTranslationRequests, async (req, res) => {
         translationUrl.searchParams.set('api-version', '3.0');
         translationUrl.searchParams.set('to', targetLanguage);
 
+        // Send every text string in one Azure request.
         const azureResponse = await fetch(translationUrl, {
-            signal: AbortSignal.timeout(10000),
+            signal: AbortSignal.timeout(20000),
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
                 'Ocp-Apim-Subscription-Key': azureTranslatorKey,
                 'Ocp-Apim-Subscription-Region': azureTranslatorRegion
             },
-            body: JSON.stringify([
-                { Text: text }
-            ])
+            body: JSON.stringify(
+                texts.map(text => ({ Text: text }))
+            )
         });
 
         if (!azureResponse.ok) {
@@ -237,6 +250,19 @@ app.post('/api/translate', limitTranslationRequests, async (req, res) => {
                 errorDetails
             );
 
+            // Preserve throttling information for the frontend.
+            if (azureResponse.status === 429) {
+                const retryAfter = azureResponse.headers.get('Retry-After');
+
+                if (retryAfter) {
+                    res.set('Retry-After', retryAfter);
+                }
+
+                return res.status(429).json({
+                    error: 'Translation service is temporarily busy. Please try again shortly.'
+                });
+            }
+
             return res.status(502).json({
                 error: 'Translation service is currently unavailable.'
             });
@@ -244,15 +270,28 @@ app.post('/api/translate', limitTranslationRequests, async (req, res) => {
 
         const result = await azureResponse.json();
 
-        const translatedText =
-            result?.[0]?.translations?.[0]?.text;
+        // Azure returns translations in the same order as the input texts.
+        const translations = result.map(item =>
+            item?.translations?.[0]?.text
+        );
 
-        if (typeof translatedText !== 'string') {
+        if (
+            translations.length !== texts.length ||
+            !translations.every(text => typeof text === 'string')
+        ) {
             throw new Error('Unexpected Azure Translator response.');
         }
 
+        // Preserve compatibility with existing single-text requests.
+        if (!isBatchRequest) {
+            return res.json({
+                translatedText: translations[0],
+                language: targetLanguage
+            });
+        }
+
         return res.json({
-            translatedText,
+            translations,
             language: targetLanguage
         });
 
@@ -264,6 +303,7 @@ app.post('/api/translate', limitTranslationRequests, async (req, res) => {
         });
     }
 });
+
 
 
 // Add process hook to gracefully shutdown pool

@@ -7,7 +7,7 @@
     <title>Manage Menu</title>
     <link rel="stylesheet" href="/css/style.css">
     <script src="/js/translation.js" defer></script>
-    <%- include('partials/language-selector') %>
+    
     <style>
         .low-stock-warning {
             background: #fff3cd;
@@ -57,6 +57,8 @@
     %>
     <header class="navbar">
         <a class="logo" href="/" aria-label="Return to menu">Menu</a>
+
+        <%- include('partials/language-selector') %>
         <nav class="nav-links" aria-label="Main">
             <a class="nav-link" href="/manager/orders">Orders</a>
             <a class="nav-link" href="/manager" aria-current="page">Manager</a>

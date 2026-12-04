@@ -8,7 +8,6 @@
     <script src="/js/translation.js" defer></script>
     <script src="/js/client.js" defer></script>
 
-    <%- include('partials/language-selector') %>
     
 </head>
 <body data-page="checkout">
@@ -22,6 +21,7 @@
                 <span id="cart-count" class="cart-badge" aria-label="0 items in order">0</span>
             </a>
         </nav>
+         <%- include('partials/language-selector') %>
     </header>
 
     <%- include('partials/kiosk-text-controls') %>
