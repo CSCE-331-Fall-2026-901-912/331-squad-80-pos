@@ -211,10 +211,12 @@ app.post('/api/translate', limitTranslationRequests, async (req, res) => {
     try {
         const endpoint = azureTranslatorEndpoint.replace(/\/+$/, '');
 
-        const translationUrl =
-            `${endpoint}/translate?api-version=3.0&to=${encodeURIComponent(targetLanguage)}`;
+        const translationUrl = new URL('/translate', endpoint);
+        translationUrl.searchParams.set('api-version', '3.0');
+        translationUrl.searchParams.set('to', targetLanguage);
 
         const azureResponse = await fetch(translationUrl, {
+            signal: AbortSignal.timeout(10000),
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
