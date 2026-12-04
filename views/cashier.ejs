@@ -76,8 +76,10 @@
         .search-count { font-size: 0.85rem; color: #666; white-space: nowrap; }
         .no-results { grid-column: 1 / -1; text-align: center; color: #595959; padding: 2rem 0; }
     </style>
+
     <link rel="stylesheet" href="/css/cashier-accessibility.css">
 </head>
+
 <body data-page="cashier">
     <header class="navbar">
         <a class="logo" href="/" data-i18n="Menu">Menu</a>
@@ -89,7 +91,10 @@
             <span id="dailyOrderCount"><%= todayCount %></span>
         </div>
 
-        <button type="button" class="rewards-lookup-btn" onclick="openRewardsLookup()" data-i18n="Rewards lookup">Rewards lookup</button>
+        <button type="button" class="rewards-lookup-btn"
+                onclick="openRewardsLookup()" data-i18n="Rewards lookup">
+            Rewards lookup
+        </button>
 
         <button type="button" class="cashier-accessibility-toggle"
                 id="cashier-accessibility-toggle"
@@ -99,20 +104,25 @@
             Accessibility
         </button>
 
-        <div class="cashier-accessibility-panel" id="cashier-accessibility-panel"
+        <div class="cashier-accessibility-panel"
+             id="cashier-accessibility-panel"
              role="group"
              aria-label="Cashier accessibility settings"
              data-i18n-aria-label="Cashier accessibility settings"
              hidden>
 
-            <span class="cashier-accessibility-label" data-i18n="Text size">Text size</span>
+            <span class="cashier-accessibility-label" data-i18n="Text size">
+                Text size
+            </span>
 
             <button type="button" id="cashier-text-decrease"
                     aria-label="Decrease text size"
                     data-i18n-aria-label="Decrease text size"
                     disabled>A−</button>
 
-            <output id="cashier-text-size" aria-live="polite" aria-atomic="true"
+            <output id="cashier-text-size"
+                    aria-live="polite"
+                    aria-atomic="true"
                     aria-label="Current text size"
                     data-i18n-aria-label="Current text size">100%</output>
 
@@ -134,31 +144,39 @@
             <h1 data-i18n="Behind-the-Counter POS">Behind-the-Counter POS</h1>
 
             <div class="search-bar">
-                <input type="search" id="itemSearch"
-                    placeholder="Search by name or SKU (press / to focus)"
-                    data-i18n-placeholder="Search by name or SKU (press / to focus)"
-                    autocomplete="off"
-                    aria-label="Search menu items by name or SKU"
-                    data-i18n-aria-label="Search menu items by name or SKU">
+                <input type="search"
+                       id="itemSearch"
+                       placeholder="Search by name or SKU (press / to focus)"
+                       data-i18n-placeholder="Search by name or SKU (press / to focus)"
+                       autocomplete="off"
+                       aria-label="Search menu items by name or SKU"
+                       data-i18n-aria-label="Search menu items by name or SKU">
 
                 <span class="search-count" id="searchCount" aria-live="polite"></span>
             </div>
 
-            <nav class="categories" aria-label="Drink categories"
+            <nav class="categories"
+                 aria-label="Drink categories"
                  data-i18n-aria-label="Drink categories">
 
-                <button type="button" class="cat-btn active"
-                        data-category="all" aria-pressed="true"
+                <button type="button"
+                        class="cat-btn active"
+                        data-category="all"
+                        aria-pressed="true"
                         data-i18n="All Items">All Items</button>
 
                 <% categories.forEach(cat => { %>
-                    <button type="button" class="cat-btn"
+                    <button type="button"
+                            class="cat-btn"
                             data-category="<%= cat %>"
+                            data-original-category="<%= cat %>"
                             aria-pressed="false"><%= cat %></button>
                 <% }) %>
             </nav>
 
-            <div class="item-grid" id="itemGrid" role="group"
+            <div class="item-grid"
+                 id="itemGrid"
+                 role="group"
                  aria-label="Available drinks"
                  data-i18n-aria-label="Available drinks">
 
@@ -173,23 +191,30 @@
                     %>
 
                     <button type="button"
-                        class="item-card <%= soldOut ? 'sold-out' : '' %>"
-                        data-category="<%= item.category || 'Uncategorized' %>"
-                        data-item-id="<%= itemId %>"
-                        data-item-name="<%= item.name %>"
-                        data-item-price="<%= Number(item.current_price) %>"
-                        data-name="<%= item.name %>"
-                        data-sku="<%= sku %>"
-                        <%= soldOut ? 'disabled' : '' %>>
+                            class="item-card <%= soldOut ? 'sold-out' : '' %>"
+                            data-category="<%= item.category || 'Uncategorized' %>"
+                            data-item-id="<%= itemId %>"
+                            data-item-name="<%= item.name %>"
+                            data-item-price="<%= Number(item.current_price) %>"
+                            data-name="<%= item.name %>"
+                            data-sku="<%= sku %>"
+                            <%= soldOut ? 'disabled' : '' %>>
 
                         <span class="item-card-copy">
                             <span class="item-name"><%= item.name %></span>
 
                             <% if (soldOut) { %>
-                                <span class="sold-out-label" data-i18n="Sold out">Sold out</span>
+                                <span class="sold-out-label"
+                                      data-i18n="Sold out">Sold out</span>
                             <% } else if (lowStock) { %>
-                                <span class="low-stock-label" data-i18n="Low stock">⚠ Low stock</span>
-                                <span class="stock-remaining" data-i18n="Only items remaining">Only <%= stock %> remaining</span>
+                                <span class="low-stock-label"
+                                      data-i18n="Low stock">⚠ Low stock</span>
+
+                                <span class="stock-remaining">
+                                    <span data-i18n="Only">Only</span>
+                                    <%= stock %>
+                                    <span data-i18n="remaining">remaining</span>
+                                </span>
                             <% } %>
                         </span>
 
@@ -197,47 +222,67 @@
                     </button>
                 <% }) %>
 
-                <p class="no-results" id="noResults" hidden
-                   data-i18n="No items match your search.">No items match your search.</p>
+                <p class="no-results"
+                   id="noResults"
+                   hidden
+                   data-i18n="No items match your search.">
+                    No items match your search.
+                </p>
             </div>
         </div>
 
         <div class="cart-section">
             <h3 data-i18n="Current Order">Current Order</h3>
 
-            <div class="cart-items" id="cartList" role="list"
+            <div class="cart-items"
+                 id="cartList"
+                 role="list"
                  aria-label="Current order items"
                  data-i18n-aria-label="Current order items">
 
-                <div class="cart-empty-message" role="listitem"
+                <div class="cart-empty-message"
+                     role="listitem"
                      data-i18n="Select a drink to build this order.">
                     Select a drink to build this order.
                 </div>
             </div>
 
-            <div class="visually-hidden" id="cartLiveRegion"
-                 role="status" aria-live="polite" aria-atomic="true"></div>
+            <div class="visually-hidden"
+                 id="cartLiveRegion"
+                 role="status"
+                 aria-live="polite"
+                 aria-atomic="true"></div>
 
             <div class="totals-box">
                 <span data-i18n="Total:">Total:</span>
                 <span id="cartTotal">$0.00</span>
             </div>
 
-            <div class="status-msg" id="statusMessage"
-                 role="status" aria-live="polite" aria-atomic="true"></div>
+            <div class="status-msg"
+                 id="statusMessage"
+                 role="status"
+                 aria-live="polite"
+                 aria-atomic="true"></div>
 
-            <button type="button" class="submit-btn"
+            <button type="button"
+                    class="submit-btn"
                     onclick="openPayment()"
                     data-i18n="Checkout">Checkout</button>
         </div>
     </main>
 
-    <dialog class="payment-dialog" id="rewardsDialog" aria-labelledby="rewardsTitle">
+    <dialog class="payment-dialog"
+            id="rewardsDialog"
+            aria-labelledby="rewardsTitle">
+
         <section class="modal-content">
             <div class="modal-header">
-                <h3 id="rewardsTitle" style="margin: 0;" data-i18n="Rewards">Rewards</h3>
+                <h3 id="rewardsTitle"
+                    style="margin: 0;"
+                    data-i18n="Rewards">Rewards</h3>
 
-                <button type="button" class="modal-close"
+                <button type="button"
+                        class="modal-close"
                         aria-label="Close rewards lookup"
                         data-i18n-aria-label="Close rewards lookup"
                         onclick="closeRewardsDialog()">×</button>
@@ -248,32 +293,53 @@
             </p>
 
             <form id="rewardsLookupForm" novalidate>
-                <label for="rewardsEmail" style="font-weight: 600;"
+                <label for="rewardsEmail"
+                       style="font-weight: 600;"
                        data-i18n="Customer email">Customer email</label>
 
-                <input class="rewards-email" id="rewardsEmail"
-                       type="email" autocomplete="email" maxlength="254" required>
+                <input class="rewards-email"
+                       id="rewardsEmail"
+                       type="email"
+                       autocomplete="email"
+                       maxlength="254"
+                       required>
 
                 <div class="modal-footer">
-                    <button type="submit" class="modal-add-btn"
+                    <button type="submit"
+                            class="modal-add-btn"
                             id="lookupRewardsBtn"
                             data-i18n="Look up email">Look up email</button>
                 </div>
             </form>
 
-            <p class="rewards-feedback" id="rewardsFeedback"
-               role="status" aria-live="polite" aria-atomic="true"></p>
+            <p class="rewards-feedback"
+               id="rewardsFeedback"
+               role="status"
+               aria-live="polite"
+               aria-atomic="true"></p>
 
-            <section class="rewards-account-info" id="rewardsAccountPanel"
-                     hidden aria-live="polite">
+            <section class="rewards-account-info"
+                     id="rewardsAccountPanel"
+                     hidden
+                     aria-live="polite">
+
                 <strong id="rewardsBalanceText"></strong>
 
-                <div class="rewards-redemption" id="rewardsRedemptionPanel" hidden>
-                    <label for="rewardsRedeemCount" style="font-weight: 600;"
-                           data-i18n="Free drinks to redeem">Free drinks to redeem</label>
+                <div class="rewards-redemption"
+                     id="rewardsRedemptionPanel"
+                     hidden>
 
-                    <input id="rewardsRedeemCount" type="number"
-                           min="0" step="1" value="0">
+                    <label for="rewardsRedeemCount"
+                           style="font-weight: 600;"
+                           data-i18n="Free drinks to redeem">
+                        Free drinks to redeem
+                    </label>
+
+                    <input id="rewardsRedeemCount"
+                           type="number"
+                           min="0"
+                           step="1"
+                           value="0">
 
                     <p id="rewardsPreview"></p>
 
@@ -288,20 +354,27 @@
                     No rewards account was found for that email. Create an email-only rewards account?
                 </p>
 
-                <button type="button" class="modal-add-btn"
+                <button type="button"
+                        class="modal-add-btn"
                         id="createRewardsAccountBtn"
-                        data-i18n="Create rewards account">Create rewards account</button>
+                        data-i18n="Create rewards account">
+                    Create rewards account
+                </button>
             </section>
 
             <div class="modal-footer">
-                <button type="button" class="modal-cancel-btn"
-                        id="skipRewardsBtn" onclick="skipRewards()"
+                <button type="button"
+                        class="modal-cancel-btn"
+                        id="skipRewardsBtn"
+                        onclick="skipRewards()"
                         data-i18n="Continue without rewards">
                     Continue without rewards
                 </button>
 
-                <button type="button" class="modal-add-btn"
-                        id="continueRewardsBtn" onclick="continueRewards()"
+                <button type="button"
+                        class="modal-add-btn"
+                        id="continueRewardsBtn"
+                        onclick="continueRewards()"
                         data-i18n="Continue to payment">
                     Continue to payment
                 </button>
@@ -309,12 +382,18 @@
         </section>
     </dialog>
 
-    <dialog class="payment-dialog" id="paymentDialog" aria-labelledby="paymentTitle">
+    <dialog class="payment-dialog"
+            id="paymentDialog"
+            aria-labelledby="paymentTitle">
+
         <form class="modal-content" id="paymentForm" novalidate>
             <div class="modal-header">
-                <h3 id="paymentTitle" style="margin: 0;" data-i18n="Payment">Payment</h3>
+                <h3 id="paymentTitle"
+                    style="margin: 0;"
+                    data-i18n="Payment">Payment</h3>
 
-                <button type="button" class="modal-close"
+                <button type="button"
+                        class="modal-close"
                         aria-label="Cancel payment"
                         data-i18n-aria-label="Cancel payment"
                         onclick="closePayment()">×</button>
@@ -325,26 +404,38 @@
                 <span id="paymentDue">$0.00</span>
             </p>
 
-            <div class="payment-methods" role="group"
+            <div class="payment-methods"
+                 role="group"
                  aria-label="Payment method"
                  data-i18n-aria-label="Payment method">
 
-                <button type="button" data-method="cash"
-                        aria-pressed="true" data-i18n="Cash">Cash</button>
+                <button type="button"
+                        data-method="cash"
+                        aria-pressed="true"
+                        data-i18n="Cash">Cash</button>
 
-                <button type="button" data-method="card"
-                        aria-pressed="false" data-i18n="Card">Card</button>
+                <button type="button"
+                        data-method="card"
+                        aria-pressed="false"
+                        data-i18n="Card">Card</button>
             </div>
 
             <div id="cashPanel">
-                <label for="cashTendered" style="font-weight: 600;"
+                <label for="cashTendered"
+                       style="font-weight: 600;"
                        data-i18n="Cash received">Cash received</label>
 
-                <input class="cash-input" id="cashTendered"
-                       type="number" inputmode="decimal" min="0"
-                       step="0.01" placeholder="0.00">
+                <input class="cash-input"
+                       id="cashTendered"
+                       type="number"
+                       inputmode="decimal"
+                       min="0"
+                       step="0.01"
+                       placeholder="0.00">
 
-                <div class="quick-cash" id="quickCash" role="group"
+                <div class="quick-cash"
+                     id="quickCash"
+                     role="group"
                      aria-label="Quick cash amounts"
                      data-i18n-aria-label="Quick cash amounts"></div>
 
@@ -354,35 +445,44 @@
                 </div>
             </div>
 
-            <p id="cardPanel" hidden
-               data-i18n="Card reader instructions">
+            <p id="cardPanel" hidden data-i18n="Card reader instructions">
                 Ask the customer to insert, tap, or swipe their card on the reader, then press Charge Card.
             </p>
 
-            <div class="payment-error" id="paymentError"
+            <div class="payment-error"
+                 id="paymentError"
                  role="alert"></div>
 
             <div class="modal-footer">
-                <button type="button" class="modal-cancel-btn"
+                <button type="button"
+                        class="modal-cancel-btn"
                         onclick="closePayment()"
                         data-i18n="Cancel">Cancel</button>
 
-                <button type="submit" class="modal-add-btn"
+                <button type="submit"
+                        class="modal-add-btn"
                         id="paymentSubmit"
-                        data-i18n="Complete Cash Sale">Complete Cash Sale</button>
+                        data-i18n="Complete Cash Sale">
+                    Complete Cash Sale
+                </button>
             </div>
         </form>
     </dialog>
 
     <div class="modal-overlay" id="customizeModal" hidden>
-        <div class="modal-content" role="dialog" aria-modal="true"
-             aria-labelledby="modalItemName" tabindex="-1">
+        <div class="modal-content"
+             role="dialog"
+             aria-modal="true"
+             aria-labelledby="modalItemName"
+             tabindex="-1">
 
             <div class="modal-header">
-                <h3 id="modalItemName" style="margin: 0;"
+                <h3 id="modalItemName"
+                    style="margin: 0;"
                     data-i18n="Customize Item">Customize Item</h3>
 
-                <button type="button" class="modal-close"
+                <button type="button"
+                        class="modal-close"
                         aria-label="Close customization"
                         data-i18n-aria-label="Close customization"
                         onclick="closeCustomizeModal()">×</button>
@@ -458,18 +558,19 @@
             </fieldset>
 
             <div class="modal-footer">
-                <button type="button" class="modal-cancel-btn"
+                <button type="button"
+                        class="modal-cancel-btn"
                         onclick="closeCustomizeModal()"
                         data-i18n="Cancel">Cancel</button>
 
-                <button type="button" class="modal-add-btn"
+                <button type="button"
+                        class="modal-add-btn"
                         id="modalConfirmBtn"
                         data-i18n="Add to Order">Add to Order</button>
             </div>
         </div>
     </div>
 
-    <!-- Existing cashier functionality -->
     <script>
         let cart = [];
         let activeItemData = null;
@@ -479,125 +580,357 @@
         const modalOverlay = document.getElementById('customizeModal');
         const modalDialog = modalOverlay.querySelector('.modal-content');
 
-        let dailyOrderCount = parseInt(document.getElementById('dailyOrderCount').innerText) || 0;
+        let dailyOrderCount = parseInt(
+            document.getElementById('dailyOrderCount').innerText
+        ) || 0;
+
         let activeCategory = 'all';
         const searchInput = document.getElementById('itemSearch');
 
-        function filterCategory(category, btn) {
-            document.querySelectorAll('.cat-btn').forEach(b => {
-                b.classList.toggle('active', b === btn);
-                b.setAttribute('aria-pressed', String(b === btn));
+        // --------------------------------------------------
+        // TRANSLATION HELPERS FOR DATABASE-DRIVEN CONTENT
+        // --------------------------------------------------
+
+        let cashierTranslationVersion = 0;
+        let cartRenderVersion = 0;
+        let modalTranslationVersion = 0;
+
+        async function translateCashierTexts(texts) {
+            const language =
+                window.POS_TRANSLATION?.getLanguage?.() || 'en';
+
+            if (
+                language === 'en' ||
+                !window.POS_TRANSLATION?.translateTexts
+            ) {
+                return texts;
+            }
+
+            try {
+                return await window.POS_TRANSLATION.translateTexts(
+                    texts,
+                    language
+                );
+            } catch (error) {
+                console.error('Cashier translation error:', error);
+                return texts;
+            }
+        }
+
+        async function translateCashierText(text) {
+            const results = await translateCashierTexts([text]);
+            return results[0] || text;
+        }
+
+        async function translateDatabaseDrinks() {
+            const version = ++cashierTranslationVersion;
+
+            const language =
+                window.POS_TRANSLATION?.getLanguage?.() || 'en';
+
+            const categoryButtons = [
+                ...document.querySelectorAll(
+                    '.cat-btn[data-original-category]'
+                )
+            ];
+
+            const drinkCards = [
+                ...document.querySelectorAll(
+                    '.item-card[data-item-name]'
+                )
+            ];
+
+            const originalTexts = [
+                ...categoryButtons.map(
+                    button => button.dataset.originalCategory
+                ),
+                ...drinkCards.map(
+                    card => card.dataset.itemName
+                )
+            ];
+
+            const translatedTexts =
+                await translateCashierTexts(originalTexts);
+
+            if (version !== cashierTranslationVersion) return;
+
+            let index = 0;
+
+            categoryButtons.forEach(button => {
+                const original = button.dataset.originalCategory;
+
+                button.textContent = language === 'en'
+                    ? original
+                    : translatedTexts[index] || original;
+
+                index++;
             });
+
+            drinkCards.forEach(card => {
+                const original = card.dataset.itemName;
+                const nameElement = card.querySelector('.item-name');
+
+                if (nameElement) {
+                    nameElement.textContent = language === 'en'
+                        ? original
+                        : translatedTexts[index] || original;
+                }
+
+                index++;
+            });
+        }
+
+        async function translateCustomizationTitle() {
+            if (!activeItemData || modalOverlay.hidden) return;
+
+            const version = ++modalTranslationVersion;
+            const prefix = editingIndex !== null ? 'Edit' : 'Customize';
+            const originalName = activeItemData.name;
+
+            const translations = await translateCashierTexts([
+                prefix,
+                originalName
+            ]);
+
+            if (
+                version !== modalTranslationVersion ||
+                !activeItemData ||
+                modalOverlay.hidden
+            ) {
+                return;
+            }
+
+            document.getElementById('modalItemName').textContent =
+                `${translations[0]} ${translations[1]}`;
+        }
+
+        // --------------------------------------------------
+        // CATEGORY FILTERING AND MENU SEARCH
+        // --------------------------------------------------
+
+        function filterCategory(category, btn) {
+            document.querySelectorAll('.cat-btn').forEach(button => {
+                button.classList.toggle('active', button === btn);
+                button.setAttribute(
+                    'aria-pressed',
+                    String(button === btn)
+                );
+            });
+
             activeCategory = category;
             searchInput.value = '';
             applyFilters();
         }
 
-        document.querySelector('nav.categories').addEventListener('click', event => {
-            const button = event.target.closest('.cat-btn');
-            if (button) filterCategory(button.dataset.category, button);
-        });
+        document.querySelector('nav.categories').addEventListener(
+            'click',
+            event => {
+                const button = event.target.closest('.cat-btn');
 
-        document.getElementById('itemGrid').addEventListener('click', event => {
-            const target = event.target instanceof Element ? event.target : event.target.parentElement;
-            const card = target?.closest('.item-card:not(:disabled)');
-            if (!card) return;
+                if (button) {
+                    filterCategory(button.dataset.category, button);
+                }
+            }
+        );
 
-            openCustomizeModal(
-                Number(card.dataset.itemId),
-                card.dataset.itemName,
-                Number(card.dataset.itemPrice),
-                null,
-                card
-            );
-        });
+        document.getElementById('itemGrid').addEventListener(
+            'click',
+            event => {
+                const target = event.target instanceof Element
+                    ? event.target
+                    : event.target.parentElement;
 
-        function scoreTerm(card, t) {
+                const card = target?.closest('.item-card:not(:disabled)');
+
+                if (!card) return;
+
+                openCustomizeModal(
+                    Number(card.dataset.itemId),
+                    card.dataset.itemName,
+                    Number(card.dataset.itemPrice),
+                    null,
+                    card
+                );
+            }
+        );
+
+        function scoreTerm(card, term) {
             const sku = (card.dataset.sku || '').toLowerCase();
             const name = (card.dataset.name || '').toLowerCase();
-            if (sku === t) return 0;
-            if (sku.startsWith(t)) return 1;
-            if (name.startsWith(t)) return 2;
-            if (name.split(/\s+/).some(w => w.startsWith(t))) return 3;
+
+            if (sku === term) return 0;
+            if (sku.startsWith(term)) return 1;
+            if (name.startsWith(term)) return 2;
+            if (name.split(/\s+/).some(word => word.startsWith(term))) {
+                return 3;
+            }
+
             return 4;
         }
 
         function applyFilters() {
-            const terms = searchInput.value.trim().toLowerCase().replace(/#/g, '').split(/\s+/).filter(Boolean);
+            const terms = searchInput.value
+                .trim()
+                .toLowerCase()
+                .replace(/#/g, '')
+                .split(/\s+/)
+                .filter(Boolean);
+
             let visible = 0;
 
             document.querySelectorAll('.item-card').forEach(card => {
                 let show;
+
                 if (terms.length) {
-                    const haystack = `${card.dataset.name} ${card.dataset.sku}`.toLowerCase();
-                    show = terms.every(t => haystack.includes(t));
-                    card.style.order = show ? terms.reduce((sum, t) => sum + scoreTerm(card, t), 0) : 0;
+                    // Search always uses the original database name.
+                    const haystack =
+                        `${card.dataset.name} ${card.dataset.sku}`.toLowerCase();
+
+                    show = terms.every(term => haystack.includes(term));
+
+                    card.style.order = show
+                        ? terms.reduce(
+                            (sum, term) => sum + scoreTerm(card, term),
+                            0
+                        )
+                        : 0;
+
                 } else {
-                    show = activeCategory === 'all' || card.dataset.category === activeCategory;
+                    // Filtering always uses the original database category.
+                    show =
+                        activeCategory === 'all' ||
+                        card.dataset.category === activeCategory;
+
                     card.style.order = 0;
                 }
+
                 card.hidden = !show;
                 card.style.display = show ? 'flex' : 'none';
+
                 if (show) visible++;
             });
 
             document.getElementById('noResults').hidden = visible !== 0;
+
             document.getElementById('searchCount').innerText =
-                terms.length ? `${visible} match${visible === 1 ? '' : 'es'}` : `${visible} item${visible === 1 ? '' : 's'}`;
+                terms.length
+                    ? `${visible} match${visible === 1 ? '' : 'es'}`
+                    : `${visible} item${visible === 1 ? '' : 's'}`;
         }
 
         function resetSearch() {
             const wasSearching = searchInput.value !== '';
+
             searchInput.value = '';
             applyFilters();
+
             if (wasSearching) searchInput.focus();
         }
 
         searchInput.addEventListener('input', applyFilters);
 
-        searchInput.addEventListener('keydown', e => {
-            if (e.key === 'Escape') {
+        searchInput.addEventListener('keydown', event => {
+            if (event.key === 'Escape') {
                 resetSearch();
-            } else if (e.key === 'Enter') {
-                e.preventDefault();
-                const query = searchInput.value.trim().toLowerCase().replace(/#/g, '');
-                const visible = Array.from(document.querySelectorAll('.item-card'))
-                    .filter(c => c.style.display !== 'none')
-                    .sort((a, b) => Number(a.style.order) - Number(b.style.order));
 
-                const exact = visible.find(c => c.dataset.sku.toLowerCase() === query);
-                const pick = exact || visible.find(c => !c.classList.contains('sold-out'));
-                if (pick && !pick.classList.contains('sold-out')) pick.click();
+            } else if (event.key === 'Enter') {
+                event.preventDefault();
+
+                const query = searchInput.value
+                    .trim()
+                    .toLowerCase()
+                    .replace(/#/g, '');
+
+                const visible = Array.from(
+                    document.querySelectorAll('.item-card')
+                )
+                    .filter(card => card.style.display !== 'none')
+                    .sort(
+                        (a, b) =>
+                            Number(a.style.order) - Number(b.style.order)
+                    );
+
+                const exact = visible.find(
+                    card => card.dataset.sku.toLowerCase() === query
+                );
+
+                const pick =
+                    exact ||
+                    visible.find(
+                        card => !card.classList.contains('sold-out')
+                    );
+
+                if (pick && !pick.classList.contains('sold-out')) {
+                    pick.click();
+                }
             }
         });
 
-        document.addEventListener('keydown', e => {
-            const typing = ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName);
-            const modalOpen = !modalOverlay.hidden || paymentDialog.open || document.getElementById('rewardsDialog').open;
-            if (e.key === '/' && !typing && !modalOpen) {
-                e.preventDefault();
+        document.addEventListener('keydown', event => {
+            const typing = [
+                'INPUT',
+                'SELECT',
+                'TEXTAREA'
+            ].includes(document.activeElement.tagName);
+
+            const modalOpen =
+                !modalOverlay.hidden ||
+                paymentDialog.open ||
+                document.getElementById('rewardsDialog').open;
+
+            if (
+                event.key === '/' &&
+                !typing &&
+                !modalOpen
+            ) {
+                event.preventDefault();
                 searchInput.focus();
             }
         });
 
-        function openCustomizeModal(id, name, basePrice, index = null, trigger = null) {
+        // --------------------------------------------------
+        // DRINK CUSTOMIZATION
+        // --------------------------------------------------
+
+        async function openCustomizeModal(
+            id,
+            name,
+            basePrice,
+            index = null,
+            trigger = null
+        ) {
             activeItemData = { id, name, basePrice };
             editingIndex = index;
             modalTrigger = trigger || document.activeElement;
 
             const line = index !== null ? cart[index] : null;
 
-            document.getElementById('modalItemName').innerText = `${line ? 'Edit' : 'Customize'} ${name}`;
-            document.getElementById('modalSugar').value = line ? line.sugar : '100%';
-            document.getElementById('modalIce').value = line ? line.ice : 'Regular ice';
+            document.getElementById('modalSugar').value =
+                line ? line.sugar : '100%';
 
-            document.querySelectorAll('input[name="modalAddon"]').forEach(cb => {
-                cb.checked = line ? line.addons.includes(cb.value) : false;
+            document.getElementById('modalIce').value =
+                line ? line.ice : 'Regular ice';
+
+            document.querySelectorAll(
+                'input[name="modalAddon"]'
+            ).forEach(checkbox => {
+                checkbox.checked = line
+                    ? line.addons.includes(checkbox.value)
+                    : false;
             });
 
-            document.getElementById('modalConfirmBtn').innerText = line ? 'Save Changes' : 'Add to Order';
+            const confirmButton =
+                document.getElementById('modalConfirmBtn');
+
+            const confirmText = line ? 'Save Changes' : 'Add to Order';
+
+            confirmButton.textContent =
+                await translateCashierText(confirmText);
 
             modalOverlay.hidden = false;
+
+            await translateCustomizationTitle();
+
             document.getElementById('modalSugar').focus();
         }
 
@@ -605,7 +938,12 @@
             modalOverlay.hidden = true;
             activeItemData = null;
             editingIndex = null;
-            if (modalTrigger?.isConnected) modalTrigger.focus();
+            modalTranslationVersion++;
+
+            if (modalTrigger?.isConnected) {
+                modalTrigger.focus();
+            }
+
             modalTrigger = null;
         }
 
@@ -619,9 +957,11 @@
 
             if (event.key !== 'Tab') return;
 
-            const focusable = [...modalDialog.querySelectorAll(
-                'button:not(:disabled), select:not(:disabled), input:not(:disabled), [tabindex]:not([tabindex="-1"])'
-            )].filter(element => !element.hidden);
+            const focusable = [
+                ...modalDialog.querySelectorAll(
+                    'button:not(:disabled), select:not(:disabled), input:not(:disabled), [tabindex]:not([tabindex="-1"])'
+                )
+            ].filter(element => !element.hidden);
 
             if (focusable.length === 0) {
                 event.preventDefault();
@@ -632,23 +972,45 @@
             const first = focusable[0];
             const last = focusable[focusable.length - 1];
 
-            if (event.shiftKey && (document.activeElement === first || !modalDialog.contains(document.activeElement))) {
+            if (
+                event.shiftKey &&
+                (
+                    document.activeElement === first ||
+                    !modalDialog.contains(document.activeElement)
+                )
+            ) {
                 event.preventDefault();
                 last.focus();
-            } else if (!event.shiftKey && (document.activeElement === last || !modalDialog.contains(document.activeElement))) {
+
+            } else if (
+                !event.shiftKey &&
+                (
+                    document.activeElement === last ||
+                    !modalDialog.contains(document.activeElement)
+                )
+            ) {
                 event.preventDefault();
                 first.focus();
             }
         });
 
         modalOverlay.addEventListener('click', event => {
-            if (event.target === modalOverlay) closeCustomizeModal();
+            if (event.target === modalOverlay) {
+                closeCustomizeModal();
+            }
         });
 
         function editItem(index, trigger = null) {
             const line = cart[index];
             if (!line) return;
-            openCustomizeModal(line.id, line.name, line.basePrice, index, trigger);
+
+            openCustomizeModal(
+                line.id,
+                line.name,
+                line.basePrice,
+                index,
+                trigger
+            );
         }
 
         document.getElementById('modalConfirmBtn').onclick = function() {
@@ -660,106 +1022,276 @@
             const selectedAddons = [];
             let addonTotal = 0;
 
-            document.querySelectorAll('input[name="modalAddon"]:checked').forEach(cb => {
-                const price = parseFloat(cb.dataset.price);
-                selectedAddons.push({ name: cb.value, price });
+            document.querySelectorAll(
+                'input[name="modalAddon"]:checked'
+            ).forEach(checkbox => {
+                const price = parseFloat(checkbox.dataset.price);
+
+                selectedAddons.push({
+                    name: checkbox.value,
+                    price
+                });
+
                 addonTotal += price;
             });
 
-            const addonNames = selectedAddons.map(a => a.name);
+            const addonNames = selectedAddons.map(addon => addon.name);
 
             const newLine = {
                 id: activeItemData.id,
                 name: activeItemData.name,
                 price: activeItemData.basePrice + addonTotal,
                 basePrice: activeItemData.basePrice,
-                quantity: editingIndex !== null ? cart[editingIndex].quantity : 1,
+                quantity: editingIndex !== null
+                    ? cart[editingIndex].quantity
+                    : 1,
                 sugar,
                 ice,
                 addons: addonNames
             };
 
             const wasEditing = editingIndex !== null;
-            if (wasEditing) cart.splice(editingIndex, 1);
 
-            const existing = cart.find(i =>
-                i.id === newLine.id && i.sugar === sugar && i.ice === ice &&
-                JSON.stringify(i.addons) === JSON.stringify(addonNames)
+            if (wasEditing) {
+                cart.splice(editingIndex, 1);
+            }
+
+            const existing = cart.find(item =>
+                item.id === newLine.id &&
+                item.sugar === sugar &&
+                item.ice === ice &&
+                JSON.stringify(item.addons) ===
+                    JSON.stringify(addonNames)
             );
 
             if (existing) {
                 existing.quantity += newLine.quantity;
+
             } else if (editingIndex !== null) {
                 cart.splice(editingIndex, 0, newLine);
+
             } else {
                 cart.push(newLine);
             }
 
+            const finalIndex = cart.indexOf(existing || newLine);
+
             renderCart();
             closeCustomizeModal();
             resetSearch();
-            if (wasEditing) document.querySelectorAll('#cartList .edit-btn')[cart.indexOf(existing || newLine)]?.focus();
+
+            if (wasEditing) {
+                document.querySelectorAll('#cartList .edit-btn')[
+                    finalIndex
+                ]?.focus();
+            }
         };
 
+        // --------------------------------------------------
+        // CART QUANTITY CONTROLS
+        // --------------------------------------------------
+
         function updateQty(index, delta) {
+            if (!cart[index]) return;
+
             cart[index].quantity += delta;
+
             const removed = cart[index].quantity <= 0;
-            if (removed) cart.splice(index, 1);
+
+            if (removed) {
+                cart.splice(index, 1);
+            }
+
             renderCart();
+
             const rows = document.querySelectorAll('#cartList .cart-row');
             const row = rows[Math.min(index, rows.length - 1)];
-            (row?.querySelector(removed ? '.qty-btn' : `.qty-btn[data-delta="${delta}"]`) || searchInput).focus();
+
+            (
+                row?.querySelector(
+                    removed ? '.qty-btn' : `.qty-btn[data-delta="${delta}"]`
+                ) || searchInput
+            ).focus();
         }
 
-        function renderCart() {
+        // --------------------------------------------------
+        // CART DISPLAY WITH TRANSLATED DATABASE DRINK NAMES
+        // --------------------------------------------------
+
+        async function renderCart() {
             const listEl = document.getElementById('cartList');
             const totalEl = document.getElementById('cartTotal');
             const liveRegion = document.getElementById('cartLiveRegion');
 
+            const renderVersion = ++cartRenderVersion;
+            const language =
+                window.POS_TRANSLATION?.getLanguage?.() || 'en';
+
             if (cart.length === 0) {
-                listEl.innerHTML = '<div class="cart-empty-message" role="listitem" data-i18n="Select a drink to build this order.">Select a drink to build this order.</div>';
+                const emptyText = await translateCashierText(
+                    'Select a drink to build this order.'
+                );
+
+                if (renderVersion !== cartRenderVersion) return;
+
+                listEl.replaceChildren();
+
+                const emptyMessage = document.createElement('div');
+                emptyMessage.className = 'cart-empty-message';
+                emptyMessage.setAttribute('role', 'listitem');
+                emptyMessage.textContent = emptyText;
+
+                listEl.appendChild(emptyMessage);
+
                 totalEl.innerText = '$0.00';
-                liveRegion.textContent = 'Current order is empty.';
-                if (window.POS_TRANSLATION) window.POS_TRANSLATION.translatePage(listEl);
+
+                liveRegion.textContent =
+                    await translateCashierText('Current order is empty.');
+
                 return;
             }
 
-            let html = '';
             let total = 0;
+            const originalTexts = [];
 
-            cart.forEach((item, index) => {
-                const itemTotal = item.price * item.quantity;
-                total += itemTotal;
+            cart.forEach(item => {
+                originalTexts.push(item.name);
+                originalTexts.push(item.sugar);
+                originalTexts.push(item.ice);
 
-                let detailsText = `${item.sugar}, ${item.ice}`;
-                if (item.addons && item.addons.length > 0) {
-                    detailsText += ` + ${item.addons.join(', ')}`;
+                (item.addons || []).forEach(addon => {
+                    originalTexts.push(
+                        addon.replaceAll('-', ' ')
+                    );
+                });
+            });
+
+            originalTexts.push(
+                'Remove one',
+                'Add one',
+                'Edit',
+                'Quantity'
+            );
+
+            const translatedTexts =
+                await translateCashierTexts(originalTexts);
+
+            if (renderVersion !== cartRenderVersion) return;
+
+            let translationIndex = 0;
+            let html = '';
+
+            const removeText =
+                translatedTexts[translatedTexts.length - 4];
+
+            const addText =
+                translatedTexts[translatedTexts.length - 3];
+
+            const editText =
+                translatedTexts[translatedTexts.length - 2];
+
+            const quantityText =
+                translatedTexts[translatedTexts.length - 1];
+
+            for (let index = 0; index < cart.length; index++) {
+                const item = cart[index];
+
+                total += item.price * item.quantity;
+
+                const translatedName =
+                    language === 'en'
+                        ? item.name
+                        : translatedTexts[translationIndex++];
+
+                const translatedSugar =
+                    language === 'en'
+                        ? item.sugar
+                        : translatedTexts[translationIndex++];
+
+                const translatedIce =
+                    language === 'en'
+                        ? item.ice
+                        : translatedTexts[translationIndex++];
+
+                const translatedAddons = [];
+
+                for (const addon of item.addons || []) {
+                    const originalAddon = addon.replaceAll('-', ' ');
+
+                    translatedAddons.push(
+                        language === 'en'
+                            ? originalAddon
+                            : translatedTexts[translationIndex++]
+                    );
                 }
 
-                const safeName = escapeHTML(item.name);
+                let detailsText =
+                    `${translatedSugar}, ${translatedIce}`;
+
+                if (translatedAddons.length > 0) {
+                    detailsText +=
+                        ` + ${translatedAddons.join(', ')}`;
+                }
+
+                const safeName = escapeHTML(translatedName);
                 const safeDetails = escapeHTML(detailsText);
 
                 html += `
                     <div class="cart-row" role="listitem">
                         <div class="cart-row-info">
                             <strong>${safeName}</strong>
-                            <div class="cart-row-details">$${Number(item.price).toFixed(2)} each (${safeDetails})</div>
+
+                            <div class="cart-row-details">
+                                $${Number(item.price).toFixed(2)} each (${safeDetails})
+                            </div>
                         </div>
+
                         <div class="qty-controls">
-                            <button type="button" class="qty-btn" aria-label="Remove one ${safeName}" data-delta="-1" onclick="updateQty(${index}, -1)">−</button>
-                            <span><span class="visually-hidden">Quantity </span>${item.quantity}</span>
-                            <button type="button" class="qty-btn" aria-label="Add one ${safeName}" data-delta="1" onclick="updateQty(${index}, 1)">+</button>
-                            <button type="button" class="qty-btn edit-btn" aria-label="Edit ${safeName}" onclick="editItem(${index}, this)">Edit</button>
+                            <button type="button"
+                                    class="qty-btn"
+                                    aria-label="${escapeHTML(removeText)} ${safeName}"
+                                    data-delta="-1"
+                                    onclick="updateQty(${index}, -1)">−</button>
+
+                            <span>
+                                <span class="visually-hidden">${escapeHTML(quantityText)} </span>
+                                ${item.quantity}
+                            </span>
+
+                            <button type="button"
+                                    class="qty-btn"
+                                    aria-label="${escapeHTML(addText)} ${safeName}"
+                                    data-delta="1"
+                                    onclick="updateQty(${index}, 1)">+</button>
+
+                            <button type="button"
+                                    class="qty-btn edit-btn"
+                                    aria-label="${escapeHTML(editText)} ${safeName}"
+                                    onclick="editItem(${index}, this)">
+                                ${escapeHTML(editText)}
+                            </button>
                         </div>
                     </div>
                 `;
-            });
+            }
+
+            if (renderVersion !== cartRenderVersion) return;
 
             listEl.innerHTML = html;
             totalEl.innerText = '$' + total.toFixed(2);
 
-            const quantity = cart.reduce((sum, item) => sum + item.quantity, 0);
-            liveRegion.textContent = `Current order: ${quantity} ${quantity === 1 ? 'item' : 'items'}, total $${total.toFixed(2)}.`;
+            const quantity = cart.reduce(
+                (sum, item) => sum + item.quantity,
+                0
+            );
+
+            const liveText = await translateCashierText(
+                `Current order: ${quantity} ${quantity === 1 ? 'item' : 'items'}, total $${total.toFixed(2)}.`
+            );
+
+            if (renderVersion === cartRenderVersion) {
+                liveRegion.textContent = liveText;
+            }
         }
 
         function escapeHTML(value) {
@@ -771,6 +1303,10 @@
                 "'": '&#39;'
             })[character]);
         }
+
+        // --------------------------------------------------
+        // PAYMENT AND REWARDS
+        // --------------------------------------------------
 
         const paymentDialog = document.getElementById('paymentDialog');
         const rewardsDialog = document.getElementById('rewardsDialog');
@@ -788,42 +1324,73 @@
         const money = cents => '$' + (cents / 100).toFixed(2);
 
         function quickCashAmounts(cents) {
-            const bills = [500, 1000, 2000, 5000, 10000].filter(bill => bill > cents);
-            return [...new Set([cents, Math.ceil(cents / 100) * 100, ...bills])].slice(0, 5);
+            const bills = [500, 1000, 2000, 5000, 10000]
+                .filter(bill => bill > cents);
+
+            return [
+                ...new Set([
+                    cents,
+                    Math.ceil(cents / 100) * 100,
+                    ...bills
+                ])
+            ].slice(0, 5);
         }
 
         function tenderedCents() {
             const value = parseFloat(cashInput.value);
-            return Number.isFinite(value) && value >= 0 ? Math.round(value * 100) : null;
+
+            return Number.isFinite(value) && value >= 0
+                ? Math.round(value * 100)
+                : null;
         }
 
-        function updatePaymentForm() {
+        async function updatePaymentForm() {
             const cash = paymentMethod === 'cash';
 
-            document.querySelectorAll('.payment-methods button').forEach(button => {
-                button.setAttribute('aria-pressed', String(button.dataset.method === paymentMethod));
+            document.querySelectorAll(
+                '.payment-methods button'
+            ).forEach(button => {
+                button.setAttribute(
+                    'aria-pressed',
+                    String(button.dataset.method === paymentMethod)
+                );
             });
 
             document.getElementById('cashPanel').hidden = !cash;
             document.getElementById('cardPanel').hidden = cash;
 
             const tendered = tenderedCents();
-            document.getElementById('changeDue').innerText = tendered === null
-                ? '—'
-                : tendered >= dueCents ? money(tendered - dueCents) : `${money(dueCents - tendered)} short`;
+
+            document.getElementById('changeDue').innerText =
+                tendered === null
+                    ? '—'
+                    : tendered >= dueCents
+                        ? money(tendered - dueCents)
+                        : `${money(dueCents - tendered)} short`;
 
             if (!paying) {
-                paymentSubmit.innerText = cash ? 'Complete Cash Sale' : 'Charge Card';
-                paymentSubmit.disabled = cash && (tendered === null || tendered < dueCents);
+                const buttonText = cash
+                    ? 'Complete Cash Sale'
+                    : 'Charge Card';
+
+                paymentSubmit.innerText =
+                    await translateCashierText(buttonText);
+
+                paymentSubmit.disabled =
+                    cash &&
+                    (tendered === null || tendered < dueCents);
             }
         }
 
         function openPayment() {
-            const statusEl = document.getElementById('statusMessage');
+            const statusEl =
+                document.getElementById('statusMessage');
 
             if (cart.length === 0) {
                 statusEl.style.color = '#dc3545';
-                statusEl.innerText = 'Cart is empty.';
+                translateCashierText('Cart is empty.').then(text => {
+                    statusEl.innerText = text;
+                });
                 return;
             }
 
@@ -838,6 +1405,7 @@
             rewardsCheckout = forCheckout;
             selectedRewardsAccount = null;
             rewardsRedeemCount = 0;
+
             document.getElementById('rewardsEmail').value = '';
             document.getElementById('rewardsFeedback').textContent = '';
             document.getElementById('rewardsAccountPanel').hidden = true;
@@ -847,129 +1415,248 @@
             document.getElementById('skipRewardsBtn').hidden = !forCheckout;
             document.getElementById('continueRewardsBtn').hidden = !forCheckout;
             document.getElementById('continueRewardsBtn').disabled = forCheckout;
+
             rewardsDialog.showModal();
-            if (window.POS_TRANSLATION) window.POS_TRANSLATION.translatePage(rewardsDialog);
+
+            if (window.POS_TRANSLATION) {
+                window.POS_TRANSLATION.translatePage(rewardsDialog);
+            }
+
             document.getElementById('rewardsEmail').focus();
         }
 
         function showRewardsAccount(account, created = false) {
             selectedRewardsAccount = account;
             rewardsRedeemCount = 0;
+
             document.getElementById('rewardsNotFound').hidden = true;
             document.getElementById('rewardsAccountPanel').hidden = false;
-            document.getElementById('rewardsBalanceText').textContent =
+
+            const balanceText =
                 `${account.email}: ${account.pointsBalance} points. ` +
-                (account.pointsBalance >= 500
-                    ? `${Math.floor(account.pointsBalance / 500)} free drinks available.`
-                    : `${500 - account.pointsBalance} points until a free drink.`);
-            document.getElementById('rewardsFeedback').textContent = created ? 'Rewards account created.' : 'Rewards account found.';
+                (
+                    account.pointsBalance >= 500
+                        ? `${Math.floor(account.pointsBalance / 500)} free drinks available.`
+                        : `${500 - account.pointsBalance} points until a free drink.`
+                );
+
+            translateCashierText(balanceText).then(text => {
+                document.getElementById('rewardsBalanceText').textContent = text;
+            });
+
+            translateCashierText(
+                created
+                    ? 'Rewards account created.'
+                    : 'Rewards account found.'
+            ).then(text => {
+                document.getElementById('rewardsFeedback').textContent = text;
+            });
+
             document.getElementById('continueRewardsBtn').hidden = false;
             document.getElementById('continueRewardsBtn').disabled = false;
+
             updateRewardsRedemption();
         }
 
         function maxRewardsRedemptions() {
             if (!rewardsCheckout || !selectedRewardsAccount) return 0;
-            const drinksInCart = cart.reduce((sum, item) => sum + item.quantity, 0);
-            return Math.min(Math.floor(selectedRewardsAccount.pointsBalance / 500), drinksInCart);
+
+            const drinksInCart = cart.reduce(
+                (sum, item) => sum + item.quantity,
+                0
+            );
+
+            return Math.min(
+                Math.floor(selectedRewardsAccount.pointsBalance / 500),
+                drinksInCart
+            );
         }
 
         function rewardsDiscountForCart(count) {
             if (count <= 0) return 0;
-            const prices = cart.flatMap(item => Array(item.quantity).fill(Math.round(item.price * 100)));
-            return prices.sort((a, b) => a - b).slice(0, count).reduce((sum, price) => sum + price, 0);
+
+            const prices = cart.flatMap(item =>
+                Array(item.quantity).fill(
+                    Math.round(item.price * 100)
+                )
+            );
+
+            return prices
+                .sort((a, b) => a - b)
+                .slice(0, count)
+                .reduce((sum, price) => sum + price, 0);
         }
 
-        function updateRewardsRedemption() {
-            const panel = document.getElementById('rewardsRedemptionPanel');
-            const input = document.getElementById('rewardsRedeemCount');
+        async function updateRewardsRedemption() {
+            const panel =
+                document.getElementById('rewardsRedemptionPanel');
+
+            const input =
+                document.getElementById('rewardsRedeemCount');
+
             const maximum = maxRewardsRedemptions();
+
             panel.hidden = !rewardsCheckout || maximum === 0;
             input.max = String(maximum);
-            rewardsRedeemCount = Math.min(Math.max(0, Math.floor(Number(input.value) || 0)), maximum);
+
+            rewardsRedeemCount = Math.min(
+                Math.max(0, Math.floor(Number(input.value) || 0)),
+                maximum
+            );
+
             input.value = String(rewardsRedeemCount);
 
             if (rewardsCheckout && selectedRewardsAccount) {
-                const discountCents = rewardsDiscountForCart(rewardsRedeemCount);
-                const cartTotalCents = cart.reduce((sum, item) => sum + Math.round(item.price * 100) * item.quantity, 0);
-                document.getElementById('rewardsPreview').textContent = rewardsRedeemCount
+                const discountCents =
+                    rewardsDiscountForCart(rewardsRedeemCount);
+
+                const cartTotalCents = cart.reduce(
+                    (sum, item) =>
+                        sum +
+                        Math.round(item.price * 100) * item.quantity,
+                    0
+                );
+
+                const previewText = rewardsRedeemCount
                     ? `${rewardsRedeemCount} free drinks: ${money(discountCents)} off. New total: ${money(cartTotalCents - discountCents)}.`
                     : `Order total: ${money(cartTotalCents)}.`;
+
+                document.getElementById('rewardsPreview').textContent =
+                    await translateCashierText(previewText);
             }
         }
 
-        document.getElementById('rewardsRedeemCount').addEventListener('input', updateRewardsRedemption);
+        document.getElementById('rewardsRedeemCount').addEventListener(
+            'input',
+            updateRewardsRedemption
+        );
 
-        document.getElementById('rewardsLookupForm').addEventListener('submit', async event => {
-            event.preventDefault();
-            const email = document.getElementById('rewardsEmail').value.trim();
-            const feedback = document.getElementById('rewardsFeedback');
-            const lookupButton = document.getElementById('lookupRewardsBtn');
-            selectedRewardsAccount = null;
-            rewardsRedeemCount = 0;
-            document.getElementById('rewardsAccountPanel').hidden = true;
-            document.getElementById('rewardsRedemptionPanel').hidden = true;
-            document.getElementById('continueRewardsBtn').hidden = !rewardsCheckout;
-            document.getElementById('continueRewardsBtn').disabled = rewardsCheckout;
-            feedback.textContent = '';
-            document.getElementById('rewardsNotFound').hidden = true;
-            lookupButton.disabled = true;
+        document.getElementById('rewardsLookupForm').addEventListener(
+            'submit',
+            async event => {
+                event.preventDefault();
 
-            try {
-                const response = await fetch('/api/rewards/lookup', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ email })
-                });
-                const data = await response.json().catch(() => ({}));
-                if (!response.ok) {
-                    feedback.textContent = data.error || 'Could not look up that email.';
-                } else if (!data.account) {
-                    selectedRewardsAccount = null;
-                    document.getElementById('rewardsAccountPanel').hidden = true;
-                    document.getElementById('continueRewardsBtn').hidden = true;
-                    document.getElementById('rewardsNotFound').hidden = false;
-                    feedback.textContent = '';
-                } else {
-                    document.getElementById('rewardsEmail').value = data.account.email;
-                    showRewardsAccount(data.account);
+                const email =
+                    document.getElementById('rewardsEmail').value.trim();
+
+                const feedback =
+                    document.getElementById('rewardsFeedback');
+
+                const lookupButton =
+                    document.getElementById('lookupRewardsBtn');
+
+                selectedRewardsAccount = null;
+                rewardsRedeemCount = 0;
+
+                document.getElementById('rewardsAccountPanel').hidden = true;
+                document.getElementById('rewardsRedemptionPanel').hidden = true;
+                document.getElementById('continueRewardsBtn').hidden = !rewardsCheckout;
+                document.getElementById('continueRewardsBtn').disabled = rewardsCheckout;
+
+                feedback.textContent = '';
+
+                document.getElementById('rewardsNotFound').hidden = true;
+                lookupButton.disabled = true;
+
+                try {
+                    const response = await fetch('/api/rewards/lookup', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({ email })
+                    });
+
+                    const data = await response.json().catch(() => ({}));
+
+                    if (!response.ok) {
+                        feedback.textContent = await translateCashierText(
+                            data.error || 'Could not look up that email.'
+                        );
+
+                    } else if (!data.account) {
+                        selectedRewardsAccount = null;
+
+                        document.getElementById('rewardsAccountPanel').hidden = true;
+                        document.getElementById('continueRewardsBtn').hidden = true;
+                        document.getElementById('rewardsNotFound').hidden = false;
+
+                        feedback.textContent = '';
+
+                        if (window.POS_TRANSLATION) {
+                            window.POS_TRANSLATION.translatePage(rewardsDialog);
+                        }
+
+                    } else {
+                        document.getElementById('rewardsEmail').value =
+                            data.account.email;
+
+                        showRewardsAccount(data.account);
+                    }
+
+                } catch (error) {
+                    feedback.textContent = await translateCashierText(
+                        'Network error looking up rewards.'
+                    );
+
+                } finally {
+                    lookupButton.disabled = false;
                 }
-            } catch (err) {
-                feedback.textContent = 'Network error looking up rewards.';
-            } finally {
-                lookupButton.disabled = false;
             }
-        });
+        );
 
-        document.getElementById('createRewardsAccountBtn').addEventListener('click', async () => {
-            const feedback = document.getElementById('rewardsFeedback');
-            const button = document.getElementById('createRewardsAccountBtn');
-            button.disabled = true;
-            feedback.textContent = '';
+        document.getElementById('createRewardsAccountBtn').addEventListener(
+            'click',
+            async () => {
+                const feedback =
+                    document.getElementById('rewardsFeedback');
 
-            try {
-                const response = await fetch('/api/rewards/accounts', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ email: document.getElementById('rewardsEmail').value.trim() })
-                });
-                const data = await response.json().catch(() => ({}));
-                if (!response.ok) {
-                    feedback.textContent = data.error || 'Could not create the rewards account.';
-                } else {
-                    document.getElementById('rewardsEmail').value = data.account.email;
-                    showRewardsAccount(data.account, data.created);
+                const button =
+                    document.getElementById('createRewardsAccountBtn');
+
+                button.disabled = true;
+                feedback.textContent = '';
+
+                try {
+                    const response = await fetch('/api/rewards/accounts', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            email: document.getElementById('rewardsEmail').value.trim()
+                        })
+                    });
+
+                    const data = await response.json().catch(() => ({}));
+
+                    if (!response.ok) {
+                        feedback.textContent = await translateCashierText(
+                            data.error || 'Could not create the rewards account.'
+                        );
+
+                    } else {
+                        document.getElementById('rewardsEmail').value =
+                            data.account.email;
+
+                        showRewardsAccount(data.account, data.created);
+                    }
+
+                } catch (error) {
+                    feedback.textContent = await translateCashierText(
+                        'Network error creating rewards account.'
+                    );
+
+                } finally {
+                    button.disabled = false;
                 }
-            } catch (err) {
-                feedback.textContent = 'Network error creating rewards account.';
-            } finally {
-                button.disabled = false;
             }
-        });
+        );
 
         function closeRewardsDialog() {
             if (rewardsCheckout) {
                 skipRewards();
+
             } else {
                 rewardsDialog.close();
                 selectedRewardsAccount = null;
@@ -981,17 +1668,25 @@
             rewardsDialog.close();
             selectedRewardsAccount = null;
             rewardsRedeemCount = 0;
-            if (rewardsCheckout) proceedToPayment();
+
+            if (rewardsCheckout) {
+                proceedToPayment();
+            }
+
             rewardsCheckout = false;
         }
 
         function continueRewards() {
             rewardsDialog.close();
-            if (rewardsCheckout) proceedToPayment();
-            else {
+
+            if (rewardsCheckout) {
+                proceedToPayment();
+
+            } else {
                 selectedRewardsAccount = null;
                 rewardsRedeemCount = 0;
             }
+
             rewardsCheckout = false;
         }
 
@@ -1000,116 +1695,247 @@
             closeRewardsDialog();
         });
 
-        function proceedToPayment() {
-            dueCents = cart.reduce((sum, item) => sum + Math.round(item.price * 100) * item.quantity, 0)
-                - rewardsDiscountForCart(rewardsRedeemCount);
-            document.getElementById('paymentDue').innerText = money(dueCents);
+        async function proceedToPayment() {
+            dueCents =
+                cart.reduce(
+                    (sum, item) =>
+                        sum +
+                        Math.round(item.price * 100) * item.quantity,
+                    0
+                ) -
+                rewardsDiscountForCart(rewardsRedeemCount);
 
-            document.getElementById('quickCash').innerHTML = quickCashAmounts(dueCents)
-                .map(cents => `<button type="button" data-cents="${cents}">${cents === dueCents ? 'Exact' : money(cents)}</button>`)
+            document.getElementById('paymentDue').innerText =
+                money(dueCents);
+
+            const quickCash = document.getElementById('quickCash');
+            const exactText = await translateCashierText('Exact');
+
+            quickCash.innerHTML = quickCashAmounts(dueCents)
+                .map(cents => `
+                    <button type="button" data-cents="${cents}">
+                        ${cents === dueCents ? escapeHTML(exactText) : money(cents)}
+                    </button>
+                `)
                 .join('');
 
             paymentMethod = 'cash';
             cashInput.value = '';
             paymentError.innerText = '';
-            updatePaymentForm();
+
+            await updatePaymentForm();
+
             paymentDialog.showModal();
-            if (window.POS_TRANSLATION) window.POS_TRANSLATION.translatePage(paymentDialog);
+
+            if (window.POS_TRANSLATION) {
+                window.POS_TRANSLATION.translatePage(paymentDialog);
+            }
+
             cashInput.focus();
         }
 
         function closePayment() {
-            if (!paying) paymentDialog.close();
+            if (!paying) {
+                paymentDialog.close();
+            }
         }
 
         paymentDialog.addEventListener('cancel', event => {
             if (paying) event.preventDefault();
         });
 
-        document.querySelector('.payment-methods').addEventListener('click', event => {
-            const button = event.target.closest('button[data-method]');
-            if (!button || paying) return;
+        document.querySelector('.payment-methods').addEventListener(
+            'click',
+            event => {
+                const button = event.target.closest('button[data-method]');
 
-            paymentMethod = button.dataset.method;
-            paymentError.innerText = '';
-            updatePaymentForm();
-            if (paymentMethod === 'cash') cashInput.focus();
-        });
+                if (!button || paying) return;
 
-        document.getElementById('quickCash').addEventListener('click', event => {
-            const button = event.target.closest('button[data-cents]');
-            if (!button) return;
+                paymentMethod = button.dataset.method;
+                paymentError.innerText = '';
 
-            cashInput.value = (Number(button.dataset.cents) / 100).toFixed(2);
-            updatePaymentForm();
-        });
+                updatePaymentForm();
+
+                if (paymentMethod === 'cash') {
+                    cashInput.focus();
+                }
+            }
+        );
+
+        document.getElementById('quickCash').addEventListener(
+            'click',
+            event => {
+                const button = event.target.closest('button[data-cents]');
+                if (!button) return;
+
+                cashInput.value =
+                    (Number(button.dataset.cents) / 100).toFixed(2);
+
+                updatePaymentForm();
+            }
+        );
 
         cashInput.addEventListener('input', updatePaymentForm);
 
-        document.getElementById('paymentForm').addEventListener('submit', async event => {
-            event.preventDefault();
-            if (paying || paymentSubmit.disabled) return;
+        // --------------------------------------------------
+        // ORDER SUBMISSION
+        // --------------------------------------------------
 
-            const payment = paymentMethod === 'cash'
-                ? { method: 'cash', tenderedCents: tenderedCents() }
-                : { method: 'card' };
+        document.getElementById('paymentForm').addEventListener(
+            'submit',
+            async event => {
+                event.preventDefault();
 
-            paying = true;
-            paymentSubmit.disabled = true;
-            paymentError.innerText = '';
+                if (paying || paymentSubmit.disabled) return;
 
-            paymentSubmit.innerText = paymentMethod === 'card' ? 'Waiting for card reader…' : 'Processing…';
+                const payment = paymentMethod === 'cash'
+                    ? {
+                        method: 'cash',
+                        tenderedCents: tenderedCents()
+                    }
+                    : {
+                        method: 'card'
+                    };
 
-            try {
-                const response = await fetch('/api/orders', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        items: cart,
-                        payment,
-                        rewards: selectedRewardsAccount
-                            ? { email: selectedRewardsAccount.email, redeemCount: rewardsRedeemCount }
-                            : null
-                    })
-                });
+                paying = true;
+                paymentSubmit.disabled = true;
+                paymentError.innerText = '';
 
-                const data = await response.json().catch(() => ({}));
+                paymentSubmit.innerText =
+                    await translateCashierText(
+                        paymentMethod === 'card'
+                            ? 'Waiting for card reader…'
+                            : 'Processing…'
+                    );
 
-                if (!response.ok) {
-                    paymentError.innerText = data.error || 'Failed to submit order.';
+                try {
+                    const response = await fetch('/api/orders', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            items: cart,
+                            payment,
+                            rewards: selectedRewardsAccount
+                                ? {
+                                    email: selectedRewardsAccount.email,
+                                    redeemCount: rewardsRedeemCount
+                                }
+                                : null
+                        })
+                    });
+
+                    const data = await response.json().catch(() => ({}));
+
+                    if (!response.ok) {
+                        paymentError.innerText =
+                            await translateCashierText(
+                                data.error || 'Failed to submit order.'
+                            );
+
+                        return;
+                    }
+
+                    dailyOrderCount++;
+
+                    document.getElementById('dailyOrderCount').innerText =
+                        dailyOrderCount;
+
+                    const statusEl =
+                        document.getElementById('statusMessage');
+
+                    statusEl.style.color = '#1e7e34';
+
+                    const rewardsStatus = data.rewards
+                        ? ` ${data.rewards.drinksRedeemed} free drinks; ${data.rewards.pointsEarned} points earned, balance ${data.rewards.pointsBalance}.`
+                        : '';
+
+                    const successMessage = payment.method === 'cash'
+                        ? `Order #${data.orderId} paid. Change due: ${money(data.changeCents)}.${rewardsStatus}`
+                        : `Order #${data.orderId} paid by card. Approved.${rewardsStatus}`;
+
+                    statusEl.innerText =
+                        await translateCashierText(successMessage);
+
+                    cart = [];
+                    selectedRewardsAccount = null;
+                    rewardsRedeemCount = 0;
+
+                    renderCart();
+
+                    paying = false;
+                    paymentDialog.close();
+
+                    setTimeout(() => {
+                        statusEl.innerText = '';
+                    }, 8000);
+
+                } catch (error) {
+                    console.error(error);
+
+                    paymentError.innerText =
+                        await translateCashierText(
+                            'Network error submitting order.'
+                        );
+
+                } finally {
+                    paying = false;
+                    updatePaymentForm();
+                }
+            }
+        );
+
+        // --------------------------------------------------
+        // LANGUAGE CHANGE HANDLING
+        // --------------------------------------------------
+
+        document.addEventListener(
+            'pos-language-changed',
+            event => {
+                if (event.detail?.phase === 'start') {
+                    // Invalidate any translations still in progress.
+                    cashierTranslationVersion++;
+                    cartRenderVersion++;
+                    modalTranslationVersion++;
                     return;
                 }
 
-                dailyOrderCount++;
-                document.getElementById('dailyOrderCount').innerText = dailyOrderCount;
+                if (event.detail?.phase !== 'complete') return;
 
-                const statusEl = document.getElementById('statusMessage');
-                statusEl.style.color = '#1e7e34';
-                const rewardsStatus = data.rewards
-                    ? ` ${data.rewards.drinksRedeemed} free drinks; ${data.rewards.pointsEarned} points earned, balance ${data.rewards.pointsBalance}.`
-                    : '';
-                statusEl.innerText = payment.method === 'cash'
-                    ? `Order #${data.orderId} paid. Change due: ${money(data.changeCents)}.${rewardsStatus}`
-                    : `Order #${data.orderId} paid by card. Approved.${rewardsStatus}`;
+                // Translate category buttons and database drink names.
+                translateDatabaseDrinks();
 
-                cart = [];
-                selectedRewardsAccount = null;
-                rewardsRedeemCount = 0;
+                // Translate existing cart items without changing their
+                // original database names or order submission values.
                 renderCart();
-                paying = false;
-                paymentDialog.close();
 
-                setTimeout(() => {
-                    statusEl.innerText = '';
-                }, 8000);
-            } catch (err) {
-                console.error(err);
-                paymentError.innerText = 'Network error submitting order.';
-            } finally {
-                paying = false;
-                updatePaymentForm();
+                // Refresh the customization modal if it is open.
+                if (!modalOverlay.hidden && activeItemData) {
+                    translateCustomizationTitle();
+
+                    const confirmText = editingIndex !== null
+                        ? 'Save Changes'
+                        : 'Add to Order';
+
+                    translateCashierText(confirmText).then(text => {
+                        if (!modalOverlay.hidden && activeItemData) {
+                            document.getElementById('modalConfirmBtn').textContent =
+                                text;
+                        }
+                    });
+                }
+
+                // Refresh the payment submit label if payment is open.
+                if (paymentDialog.open && !paying) {
+                    updatePaymentForm();
+                }
             }
-        });
+        );
+
+        // Initial filtering and rendering.
+        applyFilters();
+        renderCart();
     </script>
 
     <script src="/js/cashier-accessibility.js"></script>

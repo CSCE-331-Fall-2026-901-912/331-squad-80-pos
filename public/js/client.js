@@ -26,37 +26,64 @@ function getCurrentLanguage() {
     return window.POS_TRANSLATION?.getLanguage?.() || 'en';
 }
 
+function getRuntimeAttributeKey(attribute) {
+    return `runtimeI18n${attribute
+        .split('-')
+        .map(part => part.charAt(0).toUpperCase() + part.slice(1))
+        .join('')}`;
+}
+
+function registerRuntimeText(element, sourceText) {
+    if (!element || typeof sourceText !== 'string') return;
+
+    if (!element.dataset.runtimeI18n) {
+        element.dataset.runtimeI18n = sourceText;
+    }
+}
+
+function registerRuntimeAttribute(element, attribute, sourceText) {
+    if (!element || typeof sourceText !== 'string') return;
+
+    const key = getRuntimeAttributeKey(attribute);
+
+    if (!element.dataset[key]) {
+        element.dataset[key] = sourceText;
+    }
+}
+
 function setRuntimeText(element, sourceText) {
     if (!element) return;
 
-    element.dataset.runtimeI18n = sourceText;
-    element.textContent = sourceText;
+    element.dataset.runtimeI18n = String(sourceText);
+    element.textContent = String(sourceText);
 
-    translateRuntimeElement(element, 'textContent', sourceText);
+    translateRuntimeElement(element, 'textContent', String(sourceText));
 }
 
 function setRuntimeAttribute(element, attribute, sourceText) {
     if (!element) return;
 
-    element.dataset[`runtimeI18n${attribute
-        .split('-')
-        .map(part => part.charAt(0).toUpperCase() + part.slice(1))
-        .join('')}`] = sourceText;
+    const key = getRuntimeAttributeKey(attribute);
 
-    element.setAttribute(attribute, sourceText);
+    element.dataset[key] = String(sourceText);
+    element.setAttribute(attribute, String(sourceText));
 
-    translateRuntimeElement(element, attribute, sourceText);
+    translateRuntimeElement(element, attribute, String(sourceText));
 }
 
 async function translateRuntimeElement(element, target, sourceText) {
+    if (!element || typeof sourceText !== 'string') return;
+
     const language = getCurrentLanguage();
 
+    // English is the original language, so restore the source text.
     if (language === 'en') {
         if (target === 'textContent') {
             element.textContent = sourceText;
         } else {
             element.setAttribute(target, sourceText);
         }
+
         return;
     }
 
@@ -67,20 +94,17 @@ async function translateRuntimeElement(element, target, sourceText) {
     try {
         const translated = await translate(sourceText, language);
 
-        // Prevent an older translation from overwriting newer content
-        // after the user changes languages.
+        // Don't allow an older translation to overwrite a newer language.
         if (getCurrentLanguage() !== language) return;
 
+        // Don't overwrite content that has changed since this request began.
         const currentSource = target === 'textContent'
             ? element.dataset.runtimeI18n
-            : element.dataset[
-                `runtimeI18n${target
-                    .split('-')
-                    .map(part => part.charAt(0).toUpperCase() + part.slice(1))
-                    .join('')}`
-            ];
+            : element.dataset[getRuntimeAttributeKey(target)];
 
         if (currentSource !== sourceText) return;
+
+        if (typeof translated !== 'string') return;
 
         if (target === 'textContent') {
             element.textContent = translated;
@@ -93,7 +117,15 @@ async function translateRuntimeElement(element, target, sourceText) {
 }
 
 function translateRuntimeElements(root = document) {
-    const textElements = root.querySelectorAll('[data-runtime-i18n]');
+    const textElements = [];
+
+    if (root instanceof Element && root.matches('[data-runtime-i18n]')) {
+        textElements.push(root);
+    }
+
+    textElements.push(
+        ...root.querySelectorAll('[data-runtime-i18n]')
+    );
 
     textElements.forEach(element => {
         translateRuntimeElement(
@@ -103,32 +135,120 @@ function translateRuntimeElements(root = document) {
         );
     });
 
-    const attributeNames = [
+    const attributes = [
         'aria-label',
         'title',
         'placeholder',
         'alt'
     ];
 
-    attributeNames.forEach(attribute => {
-        const dataName = `runtimeI18n${attribute
-            .split('-')
-            .map(part => part.charAt(0).toUpperCase() + part.slice(1))
-            .join('')}`;
+    attributes.forEach(attribute => {
+        const key = getRuntimeAttributeKey(attribute);
+        const selector = `[data-${key.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`)}]`;
 
-        root.querySelectorAll(`[data-${dataName.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`)}]`)
-            .forEach(element => {
-                translateRuntimeElement(
-                    element,
-                    attribute,
-                    element.dataset[dataName]
-                );
-            });
+        const elements = [];
+
+        if (root instanceof Element && root.matches(selector)) {
+            elements.push(root);
+        }
+
+        elements.push(...root.querySelectorAll(selector));
+
+        elements.forEach(element => {
+            translateRuntimeElement(
+                element,
+                attribute,
+                element.dataset[key]
+            );
+        });
     });
 }
 
-document.addEventListener('pos-language-changed', () => {
+
+/* --------------------------------------------------
+   REGISTER DATABASE-GENERATED MENU TEXT
+-------------------------------------------------- */
+
+function registerMenuTranslations() {
+    // Category navigation tabs.
+    document.querySelectorAll('.category-tab').forEach(button => {
+        registerRuntimeText(
+            button,
+            button.dataset.category || button.textContent.trim()
+        );
+    });
+
+    // Category cards and their accessible labels.
+    document.querySelectorAll('.category-card').forEach(card => {
+        const category = card.dataset.category;
+
+        if (!category) return;
+
+        const name = card.querySelector('.category-name');
+
+        registerRuntimeText(name, category);
+
+        registerRuntimeAttribute(
+            card,
+            'aria-label',
+            `Browse ${category}`
+        );
+    });
+
+    // Category headings inside each category menu.
+    document.querySelectorAll('[data-category-view]').forEach(section => {
+        const category = section.dataset.categoryView;
+        const heading = section.querySelector('h1');
+
+        if (category && heading) {
+            registerRuntimeText(heading, category);
+        }
+    });
+
+    // Drink names, descriptions, and accessibility labels.
+    document.querySelectorAll('.item-card[data-item-id]').forEach(card => {
+        const drinkName = card.dataset.itemName;
+        const title = card.querySelector('.item-title');
+        const description = card.querySelector('.item-desc');
+        const selectButton = card.querySelector('.item-select');
+        const art = card.querySelector('.item-art');
+
+        if (title) {
+            registerRuntimeText(title, drinkName || title.textContent.trim());
+        }
+
+        if (description) {
+            registerRuntimeText(description, description.textContent.trim());
+        }
+
+        if (drinkName && selectButton) {
+            registerRuntimeAttribute(
+                selectButton,
+                'aria-label',
+                card.classList.contains('sold-out')
+                    ? `${drinkName} is sold out`
+                    : `Customize ${drinkName}`
+            );
+        }
+
+        if (drinkName && art) {
+            registerRuntimeAttribute(
+                art,
+                'aria-label',
+                `${drinkName} illustration`
+            );
+        }
+    });
+
+    // Translate all registered dynamic text using its original source.
     translateRuntimeElements();
+}
+
+
+// Re-translate registered content whenever the language changes.
+// This also registers any new dynamic menu content before translating.
+window.addEventListener('pos-language-changed', () => {
+    registerMenuTranslations();
 });
 
 
@@ -154,7 +274,7 @@ document.addEventListener('DOMContentLoaded', () => {
         updateCartBadge(confirmedOrder ? [] : cart);
     }
 
-    translateRuntimeElements();
+    registerMenuTranslations();
 });
 
 
@@ -411,9 +531,13 @@ function setupMenu(cart) {
 
         form.reset();
 
-        document.getElementById('dialog-item-name').textContent = drink.name;
+        setRuntimeText(
+            document.getElementById('dialog-item-name'),
+            drink.name
+        );
 
-        document.getElementById('dialog-art').setAttribute(
+        setRuntimeAttribute(
+            document.getElementById('dialog-art'),
             'aria-label',
             `${drink.name} illustration`
         );
@@ -705,21 +829,38 @@ function renderMenuCart(list, total, cart, changeQuantity, editLine) {
         const details = document.createElement('span');
         details.className = 'cart-item-name';
 
+        // Keep the actual drink name unchanged in the cart data.
         const name = document.createElement('span');
-        name.textContent = `${line.name} ×${line.quantity}`;
+        setRuntimeText(name, line.name);
 
-        details.append(name);
+        const quantity = document.createElement('span');
+        quantity.textContent = ` ×${line.quantity}`;
 
+        details.append(name, quantity);
+
+        // Translate customization labels independently.
         const customizations = document.createElement('span');
         customizations.className = 'cart-item-customizations';
 
         const customizationParts = [
-            line.sugar,
-            line.ice,
-            ...line.addons.map(id => ADD_ONS_BY_ID.get(id)?.label).filter(Boolean)
+            `Sugar: ${line.sugar}`,
+            `Ice: ${line.ice}`,
+            ...line.addons
+                .map(id => ADD_ONS_BY_ID.get(id)?.label)
+                .filter(Boolean)
         ];
 
-        customizations.textContent = customizationParts.join(' · ');
+        customizationParts.forEach((part, partIndex) => {
+            if (partIndex > 0) {
+                customizations.append(document.createTextNode(' · '));
+            }
+
+            const partElement = document.createElement('span');
+
+            setRuntimeText(partElement, part);
+
+            customizations.append(partElement);
+        });
 
         details.append(customizations);
 
@@ -729,9 +870,13 @@ function renderMenuCart(list, total, cart, changeQuantity, editLine) {
         const controls = document.createElement('div');
         controls.className = 'quantity-controls';
 
+        const addonNames = line.addons
+            .map(id => ADD_ONS_BY_ID.get(id)?.label)
+            .filter(Boolean);
+
         const description =
             `${line.name}, ${line.sugar}, ${line.ice}, ` +
-            `${line.addons.join(', ') || 'no add-ons'}`;
+            `${addonNames.join(', ') || 'no add-ons'}`;
 
         const buttonDefinitions = [
             ['-', 'Decrease quantity of', () => changeQuantity(index, -1, 0)],
@@ -855,7 +1000,7 @@ function renderCheckout(cart, confirmedOrder = null) {
         itemHeading.className = 'checkout-item-heading';
 
         const name = document.createElement('h2');
-        name.textContent = line.name;
+        setRuntimeText(name, line.name);
 
         const quantity = document.createElement('span');
         quantity.className = 'checkout-quantity';

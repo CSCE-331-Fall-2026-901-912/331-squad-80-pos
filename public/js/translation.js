@@ -1,6 +1,4 @@
 
-// public/js/translation.js
-
 (() => {
     const LANGUAGES = {
         en: 'English',
@@ -13,7 +11,6 @@
     const LANGUAGE_STORAGE_KEY = 'pos-language-v1';
     const CACHE_STORAGE_KEY = 'pos-translation-cache-v1';
 
-    // Keep batches relatively small to avoid Azure request limits.
     const BATCH_SIZE = 25;
     const MAX_RETRIES = 3;
 
@@ -29,10 +26,7 @@
     let currentLanguage = loadLanguage();
     let translationVersion = 0;
     let translationCache = {};
-
     const pendingTranslations = new Map();
-
-    // Serialize Azure requests so multiple scripts cannot overwhelm the API.
     let requestQueue = Promise.resolve();
 
     try {
@@ -66,6 +60,15 @@
         return `${language}:${text}`;
     }
 
+    // Use document because page scripts listen on document.
+    function dispatchLanguageChanged(language, phase) {
+        document.dispatchEvent(
+            new CustomEvent('pos-language-changed', {
+                detail: { language, phase }
+            })
+        );
+    }
+
     function getRetryDelay(response, attempt) {
         const retryAfter = response.headers.get('Retry-After');
 
@@ -87,9 +90,7 @@
     }
 
     function delay(milliseconds) {
-        return new Promise(resolve => {
-            setTimeout(resolve, milliseconds);
-        });
+        return new Promise(resolve => setTimeout(resolve, milliseconds));
     }
 
     async function sendBatch(texts, language) {
@@ -110,9 +111,7 @@
 
                 if (response.status === 429) {
                     if (attempt === MAX_RETRIES) {
-                        throw new Error(
-                            'Azure translation rate limit exceeded.'
-                        );
+                        throw new Error('Azure translation rate limit exceeded.');
                     }
 
                     await delay(getRetryDelay(response, attempt));
@@ -142,11 +141,8 @@
             } catch (error) {
                 lastError = error;
 
-                if (attempt === MAX_RETRIES) {
-                    break;
-                }
+                if (attempt === MAX_RETRIES) break;
 
-                // Retry only rate-limit errors.
                 if (
                     !String(error.message).includes('429') &&
                     !String(error.message).includes('rate limit')
@@ -164,9 +160,7 @@
             sendBatch(texts, language)
         );
 
-        // Keep the queue usable even if one request fails.
         requestQueue = request.catch(() => {});
-
         return request;
     }
 
@@ -177,23 +171,18 @@
 
         const missingTexts = uniqueTexts.filter(text => {
             const key = getCacheKey(text, language);
-
             return !Object.prototype.hasOwnProperty.call(
                 translationCache,
                 key
             );
         });
 
-        // Translate missing strings in sequential batches.
         for (
             let index = 0;
             index < missingTexts.length;
             index += BATCH_SIZE
         ) {
-            const batch = missingTexts.slice(
-                index,
-                index + BATCH_SIZE
-            );
+            const batch = missingTexts.slice(index, index + BATCH_SIZE);
 
             try {
                 const translations = await queueBatch(batch, language);
@@ -229,18 +218,24 @@
         return results;
     }
 
-    async function translateText(text, targetLanguage = currentLanguage) {
-        if (typeof text !== 'string' || !text.trim()) {
-            return text;
-        }
-
+    // Public batch function for kitchen and cashier dynamic content.
+    async function translateTexts(texts, targetLanguage = currentLanguage) {
         if (targetLanguage === 'en') {
-            return text;
+            return texts.map(text => text);
         }
 
         if (!LANGUAGES[targetLanguage]) {
-            return text;
+            return texts.map(text => text);
         }
+
+        const results = await translateMissingTexts(texts, targetLanguage);
+        return texts.map(text => results.get(text) || text);
+    }
+
+    async function translateText(text, targetLanguage = currentLanguage) {
+        if (typeof text !== 'string' || !text.trim()) return text;
+        if (targetLanguage === 'en') return text;
+        if (!LANGUAGES[targetLanguage]) return text;
 
         const cacheKey = getCacheKey(text, targetLanguage);
 
@@ -271,7 +266,6 @@
                     `Translation failed for "${text}":`,
                     error
                 );
-
                 return text;
 
             } finally {
@@ -280,12 +274,9 @@
         })();
 
         pendingTranslations.set(cacheKey, request);
-
         return request;
     }
 
-    // Change only the text belonging to the marked element.
-    // This preserves nested buttons, icons, badges, and other HTML.
     function setTranslatedText(element, translatedText) {
         const childElements = Array.from(element.children);
 
@@ -343,38 +334,18 @@
         document.documentElement.lang = language;
 
         const elements = collectMarkedElements(root);
-
-        console.log(
-            `Translating ${elements.length} marked elements into ${language}.`
-        );
-
-        // Collect every original text and attribute value first.
         const allTexts = [];
 
         elements.forEach(element => {
-            // IMPORTANT:
-            // Only process visible text when data-i18n actually exists.
-            // Attribute-only elements must never have their text replaced.
             if (element.hasAttribute('data-i18n')) {
-                allTexts.push(
-                    element.getAttribute('data-i18n')
-                );
+                allTexts.push(element.getAttribute('data-i18n'));
             }
 
-            const attributes = [
-                'placeholder',
-                'aria-label',
-                'title',
-                'alt'
-            ];
-
-            attributes.forEach(attribute => {
+            ['placeholder', 'aria-label', 'title', 'alt'].forEach(attribute => {
                 const sourceAttribute = `data-i18n-${attribute}`;
 
                 if (element.hasAttribute(sourceAttribute)) {
-                    allTexts.push(
-                        element.getAttribute(sourceAttribute)
-                    );
+                    allTexts.push(element.getAttribute(sourceAttribute));
                 }
             });
         });
@@ -382,18 +353,11 @@
         let translations = new Map();
 
         if (language !== 'en') {
-            translations = await translateMissingTexts(
-                allTexts,
-                language
-            );
+            translations = await translateMissingTexts(allTexts, language);
         }
 
-        // A newer language selection may have happened while waiting.
-        if (version !== translationVersion) {
-            return;
-        }
+        if (version !== translationVersion) return;
 
-        // Apply translations to the page.
         elements.forEach(element => {
             if (element.hasAttribute('data-i18n')) {
                 const originalText = element.getAttribute('data-i18n');
@@ -405,22 +369,12 @@
                 setTranslatedText(element, translatedText);
             }
 
-            const attributes = [
-                'placeholder',
-                'aria-label',
-                'title',
-                'alt'
-            ];
-
-            attributes.forEach(attribute => {
+            ['placeholder', 'aria-label', 'title', 'alt'].forEach(attribute => {
                 const sourceAttribute = `data-i18n-${attribute}`;
 
-                if (!element.hasAttribute(sourceAttribute)) {
-                    return;
-                }
+                if (!element.hasAttribute(sourceAttribute)) return;
 
-                const originalValue =
-                    element.getAttribute(sourceAttribute);
+                const originalValue = element.getAttribute(sourceAttribute);
 
                 const translatedValue = language === 'en'
                     ? originalValue
@@ -430,15 +384,9 @@
             });
         });
 
-        if (version !== translationVersion) {
-            return;
-        }
+        if (version !== translationVersion) return;
 
-        window.dispatchEvent(
-            new CustomEvent('pos-language-changed', {
-                detail: { language }
-            })
-        );
+        dispatchLanguageChanged(language, 'complete');
     }
 
     async function setLanguage(language) {
@@ -446,6 +394,8 @@
             console.warn('Unsupported language:', language);
             return;
         }
+
+        if (language === currentLanguage) return;
 
         currentLanguage = language;
         translationVersion++;
@@ -456,10 +406,7 @@
                 currentLanguage
             );
         } catch (error) {
-            console.warn(
-                'Could not save language preference:',
-                error
-            );
+            console.warn('Could not save language preference:', error);
         }
 
         const selector = document.getElementById('language-selector');
@@ -469,6 +416,7 @@
         }
 
         document.documentElement.lang = currentLanguage;
+        dispatchLanguageChanged(currentLanguage, 'start');
 
         await translatePage();
     }
@@ -478,6 +426,7 @@
         getLanguage: () => currentLanguage,
         setLanguage,
         translateText,
+        translateTexts,
         translatePage
     };
 
@@ -493,8 +442,6 @@
         }
 
         document.documentElement.lang = currentLanguage;
-
         await translatePage();
     });
-
 })();
