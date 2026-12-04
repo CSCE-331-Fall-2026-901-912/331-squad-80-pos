@@ -156,8 +156,30 @@
         translatePage
     };
 
-    // Automatically translate marked elements when the page loads
+    // Initialize the translation system when the page loads
     document.addEventListener('DOMContentLoaded', () => {
+
+        // Find the language dropdown
+        const languageSelector = document.getElementById(
+            'language-selector'
+        );
+
+        if (languageSelector) {
+
+            // Display the currently selected language
+            languageSelector.value = currentLanguage;
+
+            // Listen for language changes
+            languageSelector.addEventListener('change', async (event) => {
+
+                const selectedLanguage = event.target.value;
+
+                await setLanguage(selectedLanguage);
+
+            });
+        }
+
+        // Translate the page using the saved language
         translatePage();
     });
 

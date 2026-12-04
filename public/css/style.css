@@ -1864,3 +1864,22 @@ body[data-page="menu"] .item-select:focus-visible {
         transform: none;
     }
 }
+
+.language-selector {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px;
+}
+
+.language-selector label {
+    font-weight: 600;
+}
+
+.language-selector select {
+    padding: 8px 12px;
+    border-radius: 6px;
+    border: 1px solid #ccc;
+    font-size: 14px;
+    cursor: pointer;
+}
