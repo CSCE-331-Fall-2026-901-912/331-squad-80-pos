@@ -31,6 +31,14 @@ const pool = new Pool({
 const appOrigin = process.env.APP_ORIGIN;
 const sessionSecret = process.env.SESSION_SECRET;
 const passwordHashPattern = /^[a-f0-9]{32}:[a-f0-9]{128}$/i;
+// Validate required environment variables for machine translation
+const azureTranslatorKey = process.env.AZURE_TRANSLATOR_KEY;
+const azureTranslatorEndpoint = process.env.AZURE_TRANSLATOR_ENDPOINT;
+const azureTranslatorRegion = process.env.AZURE_TRANSLATOR_REGION;
+
+if (!azureTranslatorKey || !azureTranslatorEndpoint || !azureTranslatorRegion) {
+    throw new Error('Missing Azure Translator configuration in .env.');
+}
 
 if (!appOrigin ||
     !/^[a-f0-9]{64}$/i.test(sessionSecret ?? '') ||
@@ -163,6 +171,92 @@ for (const [role, { password: expected, sessionMs, view, allowedRoles }] of Obje
 
 const { registerSalesReport } = require('./sales-report');
 registerSalesReport(app, pool);
+
+
+// -----------------------------------------
+// Azure Translator API
+// -----------------------------------------
+
+const supportedLanguages = ['es', 'fr', 'zh-Hans', 'ja'];
+
+const limitTranslationRequests = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 100,
+    standardHeaders: true,
+    legacyHeaders: false
+});
+
+app.post('/api/translate', limitTranslationRequests, async (req, res) => {
+    const text = req.body?.text;
+    const targetLanguage = req.body?.to;
+
+    // Validate the incoming translation request.
+    if (
+        typeof text !== 'string' ||
+        text.trim().length === 0 ||
+        text.length > 5000 ||
+        !supportedLanguages.includes(targetLanguage)
+    ) {
+        return res.status(400).json({
+            error: 'Invalid translation request.'
+        });
+    }
+
+    try {
+        const endpoint = azureTranslatorEndpoint.replace(/\/+$/, '');
+
+        const translationUrl =
+            `${endpoint}/translate?api-version=3.0&to=${encodeURIComponent(targetLanguage)}`;
+
+        const azureResponse = await fetch(translationUrl, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Ocp-Apim-Subscription-Key': azureTranslatorKey,
+                'Ocp-Apim-Subscription-Region': azureTranslatorRegion
+            },
+            body: JSON.stringify([
+                { Text: text }
+            ])
+        });
+
+        if (!azureResponse.ok) {
+            const errorDetails = await azureResponse.text();
+
+            console.error(
+                'Azure Translator error:',
+                azureResponse.status,
+                errorDetails
+            );
+
+            return res.status(502).json({
+                error: 'Translation service is currently unavailable.'
+            });
+        }
+
+        const result = await azureResponse.json();
+
+        const translatedText =
+            result?.[0]?.translations?.[0]?.text;
+
+        if (typeof translatedText !== 'string') {
+            throw new Error('Unexpected Azure Translator response.');
+        }
+
+        return res.json({
+            translatedText,
+            language: targetLanguage
+        });
+
+    } catch (err) {
+        console.error('Translation request failed:', err);
+
+        return res.status(500).json({
+            error: 'Could not translate the requested text.'
+        });
+    }
+});
+
 
 // Add process hook to gracefully shutdown pool
 process.on('SIGINT', function() {
