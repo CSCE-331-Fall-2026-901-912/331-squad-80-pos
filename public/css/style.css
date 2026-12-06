@@ -73,6 +73,14 @@ input:focus-visible {
     text-decoration: none;
 }
 
+.kiosk-weather {
+    margin: 0 1rem;
+    color: var(--ink);
+    font-weight: 600;
+    font-size: 0.95rem;
+    text-align: center;
+}
+
 .nav-links {
     display: flex;
     align-items: center;

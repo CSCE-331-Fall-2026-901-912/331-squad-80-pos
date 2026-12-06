@@ -7,6 +7,7 @@ const { createHmac, randomInt, scrypt, timingSafeEqual } = require('node:crypto'
 const { promisify } = require('node:util');
 const { registerCustomerApi } = require('./customer-api');
 const { createAssistantRouter } = require('./assistant-api');
+const { createWeatherRouter } = require('./weather-api');
 require('dotenv').config();
 
 // Create express app
@@ -86,6 +87,7 @@ app.use('/api/kiosk/assistant', createAssistantRouter({
     iceLevels: ICE_LEVELS,
     addOnPrices: ADD_ON_PRICES
 }));
+app.use('/api/kiosk/weather', createWeatherRouter());
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
