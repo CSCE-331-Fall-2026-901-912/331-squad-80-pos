@@ -3,13 +3,19 @@ const { Pool } = require('pg');
 const session = require('express-session');
 const PgStore = require('connect-pg-simple')(session);
 const { rateLimit } = require('express-rate-limit');
-const { scrypt, timingSafeEqual } = require('node:crypto');
+const { createHmac, randomInt, scrypt, timingSafeEqual } = require('node:crypto');
 const { promisify } = require('node:util');
 const { registerCustomerApi } = require('./customer-api');
 require('dotenv').config();
 
 // Create express app
 const app = express();
+
+// Trust Render's reverse proxy in production
+if (process.env.NODE_ENV === 'production') {
+    app.set('trust proxy', 1);
+}
+
 const port = process.env.PORT || 3000;
 
 // Set up view engine and static files directory
@@ -31,6 +37,14 @@ const pool = new Pool({
 const appOrigin = process.env.APP_ORIGIN;
 const sessionSecret = process.env.SESSION_SECRET;
 const passwordHashPattern = /^[a-f0-9]{32}:[a-f0-9]{128}$/i;
+// Validate required environment variables for machine translation
+const azureTranslatorKey = process.env.AZURE_TRANSLATOR_KEY;
+const azureTranslatorEndpoint = process.env.AZURE_TRANSLATOR_ENDPOINT;
+const azureTranslatorRegion = process.env.AZURE_TRANSLATOR_REGION;
+
+if (!azureTranslatorKey || !azureTranslatorEndpoint || !azureTranslatorRegion) {
+    throw new Error('Missing Azure Translator configuration in .env.');
+}
 
 if (!appOrigin ||
     !/^[a-f0-9]{64}$/i.test(sessionSecret ?? '') ||
@@ -164,6 +178,134 @@ for (const [role, { password: expected, sessionMs, view, allowedRoles }] of Obje
 const { registerSalesReport } = require('./sales-report');
 registerSalesReport(app, pool);
 
+
+
+// -----------------------------------------
+// Azure Translator API
+// -----------------------------------------
+
+const supportedLanguages = ['es', 'fr', 'zh-Hans', 'ja'];
+
+const limitTranslationRequests = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 100,
+    standardHeaders: true,
+    legacyHeaders: false
+});
+
+app.post('/api/translate', limitTranslationRequests, async (req, res) => {
+    const targetLanguage = req.body?.to;
+
+    // Support both the old single-text format and the new batch format.
+    const isBatchRequest = Array.isArray(req.body?.texts);
+
+    const texts = isBatchRequest
+        ? req.body.texts
+        : [req.body?.text];
+
+    // Validate the incoming request.
+    if (
+        !supportedLanguages.includes(targetLanguage) ||
+        !Array.isArray(texts) ||
+        texts.length === 0 ||
+        texts.length > 100 ||
+        !texts.every(text =>
+            typeof text === 'string' &&
+            text.trim().length > 0 &&
+            text.length <= 5000
+        )
+    ) {
+        return res.status(400).json({
+            error: 'Invalid translation request.'
+        });
+    }
+
+    try {
+        const endpoint = azureTranslatorEndpoint.replace(/\/+$/, '');
+
+        const translationUrl = new URL('/translate', endpoint);
+        translationUrl.searchParams.set('api-version', '3.0');
+        translationUrl.searchParams.set('to', targetLanguage);
+
+        // Send every text string in one Azure request.
+        const azureResponse = await fetch(translationUrl, {
+            signal: AbortSignal.timeout(20000),
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Ocp-Apim-Subscription-Key': azureTranslatorKey,
+                'Ocp-Apim-Subscription-Region': azureTranslatorRegion
+            },
+            body: JSON.stringify(
+                texts.map(text => ({ Text: text }))
+            )
+        });
+
+        if (!azureResponse.ok) {
+            const errorDetails = await azureResponse.text();
+
+            console.error(
+                'Azure Translator error:',
+                azureResponse.status,
+                errorDetails
+            );
+
+            // Preserve throttling information for the frontend.
+            if (azureResponse.status === 429) {
+                const retryAfter = azureResponse.headers.get('Retry-After');
+
+                if (retryAfter) {
+                    res.set('Retry-After', retryAfter);
+                }
+
+                return res.status(429).json({
+                    error: 'Translation service is temporarily busy. Please try again shortly.'
+                });
+            }
+
+            return res.status(502).json({
+                error: 'Translation service is currently unavailable.'
+            });
+        }
+
+        const result = await azureResponse.json();
+
+        // Azure returns translations in the same order as the input texts.
+        const translations = result.map(item =>
+            item?.translations?.[0]?.text
+        );
+
+        if (
+            translations.length !== texts.length ||
+            !translations.every(text => typeof text === 'string')
+        ) {
+            throw new Error('Unexpected Azure Translator response.');
+        }
+
+        // Preserve compatibility with existing single-text requests.
+        if (!isBatchRequest) {
+            return res.json({
+                translatedText: translations[0],
+                language: targetLanguage
+            });
+        }
+
+        return res.json({
+            translations,
+            language: targetLanguage
+        });
+
+    } catch (err) {
+        console.error('Translation request failed:', err);
+
+        return res.status(500).json({
+            error: 'Could not translate the requested text.'
+        });
+    }
+});
+
+
+
 // Add process hook to gracefully shutdown pool
 process.on('SIGINT', function() {
     pool.end();
@@ -185,12 +327,13 @@ app.get('/kiosk', async (req, res) => {
         const items = query_res.rows;
         
         // Extract unique, non-null categories from the database items
-        const categories = [...new Set(items.map(item => item.category).filter(Boolean))];
+        const categories = [...new Set([...items.map(item => item.category).filter(Boolean), 'Seasonal'])];
         
         const data = { 
             name: 'menu_items', 
             items: items,
             categories: categories, 
+            mysteryPriceCents: MYSTERY_PRICE_CENTS
         };
         
         res.render('index', data);
@@ -215,11 +358,88 @@ const ADD_ON_PRICES = {
     'crystal-boba': 50,
     'cheese-foam': 100
 };
+
+const MYSTERY_PRICE_CENTS = 850;
+const MYSTERY_CATEGORIES = ['Milk Tea', 'Fruit & Green Tea', 'Slush & Latte', 'Seasonal'];
+const SUGAR_LEVELS = ['0%', '25%', '50%', '75%', '100%'];
+const ICE_LEVELS = ['No ice', 'Less ice', 'Regular ice', 'Extra ice'];
+
 const GUEST_CUSTOMER_ID = 0;
 const DEFAULT_EMPLOYEE_ID = 1;
 const REWARDS_POINTS_PER_DOLLAR = 10;
 const REWARDS_POINTS_PER_DRINK = 500;
 const REWARDS_EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function signMysteryDrink(id, sugar, ice, addons) {
+    return createHmac('sha256', sessionSecret)
+        .update(JSON.stringify(['mystery-drink', Number(id), sugar, ice, [...addons].sort()]))
+        .digest('hex');
+}
+
+app.get('/api/kiosk/mystery-drink', async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+
+    try {
+        const { rows } = await pool.query(
+            `SELECT menu_item_id, name, category
+             FROM menuitem
+             WHERE category = ANY($1)
+               AND is_available = 1
+               AND quantity_in_stock > 0
+               AND lower(btrim(name)) <> 'mystery drink'
+             ORDER BY menu_item_id`,
+            [MYSTERY_CATEGORIES]
+        );
+
+        const categories = MYSTERY_CATEGORIES.filter(category =>
+            rows.some(item => item.category === category)
+        );
+
+        if (!categories.length) {
+            return res.status(409).json({ error: 'Mystery Drink is sold out.' });
+        }
+
+        const pick = options => options[randomInt(options.length)];
+        const category = pick(categories);
+        const drinks = rows.filter(item => item.category === category);
+        const drink = pick(drinks);
+        const sugar = pick(SUGAR_LEVELS);
+        const ice = pick(ICE_LEVELS);
+        const addonOptions = Object.keys(ADD_ON_PRICES);
+        const remaining = [...addonOptions];
+        const count = randomInt(1, 5);
+        const addons = Array.from(
+            { length: count },
+            () => remaining.splice(randomInt(remaining.length), 1)[0]
+        );
+        const id = String(drink.menu_item_id);
+
+        res.json({
+            categories,
+            category,
+            drinks: drinks.map(item => ({
+                id: String(item.menu_item_id),
+                name: item.name
+            })),
+            sugarOptions: SUGAR_LEVELS,
+            iceOptions: ICE_LEVELS,
+            addonOptions,
+            line: {
+                id,
+                name: `Mystery Drink · ${drink.name}`,
+                baseCents: MYSTERY_PRICE_CENTS,
+                sugar,
+                ice,
+                addons,
+                quantity: 1,
+                mysteryToken: signMysteryDrink(id, sugar, ice, addons)
+            }
+        });
+    } catch (error) {
+        console.error('Error preparing Mystery Drink:', error);
+        res.status(500).json({ error: 'Could not load the wheel. Please try again.' });
+    }
+});
 
 function normalizeRewardsEmail(value) {
     if (typeof value !== 'string') return null;
@@ -296,20 +516,9 @@ async function handleOrder(req, res, customerAccountId = null) {
             0
         );
 
-        const validSugarLevels = [
-            '0%', '25%', '50%', '75%', '100%'
-        ];
-
-        const validIceLevels = [
-            'No ice',
-            'Less ice',
-            'Regular ice',
-            'Extra ice'
-        ];
-
         if (
-            !validSugarLevels.includes(line.sugar) ||
-            !validIceLevels.includes(line.ice) ||
+            !SUGAR_LEVELS.includes(line.sugar) ||
+            !ICE_LEVELS.includes(line.ice) ||
             !Array.isArray(line.addons)
         ) {
             return res.status(400).json({
@@ -317,8 +526,24 @@ async function handleOrder(req, res, customerAccountId = null) {
             });
         }
 
+        const mystery = line.mysteryToken !== undefined;
+
+        if (mystery && (
+            typeof line.mysteryToken !== 'string' ||
+            !/^[a-f0-9]{64}$/.test(line.mysteryToken) ||
+            !timingSafeEqual(
+                Buffer.from(line.mysteryToken, 'hex'),
+                Buffer.from(signMysteryDrink(menuItemId, line.sugar, line.ice, addons), 'hex')
+            )
+        )) {
+            return res.status(400).json({
+                error: 'The Mystery Drink selection is invalid. Please spin again.'
+            });
+        }
+
         parsed.push({
             menuItemId,
+            mystery,
             quantity,
             addonCents,
             sugar: line.sugar,
@@ -437,7 +662,9 @@ async function handleOrder(req, res, customerAccountId = null) {
 
         const pricedDetails = parsed.map(line => ({
             ...line,
-            unitCents: baseCents.get(line.menuItemId) + line.addonCents
+            unitCents: line.mystery
+                ? MYSTERY_PRICE_CENTS
+                : baseCents.get(line.menuItemId) + line.addonCents
         }));
 
         let rewardsAccount = null;
@@ -739,7 +966,7 @@ registerCustomerApi(app, {
 
 
 // Recent Orders Page
-app.get('/orders', async (req, res) => {
+async function renderRecentOrders(req, res) {
     try {
         const query_res = await pool.query(
             `SELECT o.order_id, o.total_cost, o.rewards_discount_cents, o.rewards_drinks_redeemed,
@@ -758,12 +985,31 @@ app.get('/orders', async (req, res) => {
              ORDER BY o.order_id DESC;`
         );
 
-        res.render('orders', { orders: query_res.rows });
+        const managerView = req.path === '/manager/orders';
+
+        const orders = managerView
+            ? query_res.rows
+            : query_res.rows.map(order => ({
+                order_id: order.order_id,
+                placed_at: order.placed_at,
+                items: order.items.map(item => ({
+                    name: item.name,
+                    quantity: item.quantity
+                }))
+            }));
+
+        res.render('orders', {
+            orders,
+            managerView
+        });
     } catch (err) {
         console.error('Error executing query:', err);
         res.status(500).send('Server error retrieving orders from database.');
     }
-});
+}
+
+app.get('/orders', renderRecentOrders);
+app.get('/manager/orders', renderRecentOrders);
 
 // Manager Menu Page
 app.get('/manager', async (req, res) => {

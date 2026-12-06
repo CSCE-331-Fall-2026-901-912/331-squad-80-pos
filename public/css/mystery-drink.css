@@ -1,0 +1,74 @@
+.mystery-card {
+    display: grid;
+    gap: .35rem;
+    text-align: start;
+    color: inherit;
+    padding: 1rem;
+    width: 100%;
+}
+
+.mystery-dialog {
+    color: inherit;
+    max-height: 90vh;
+    overflow: auto;
+    padding: 1.25rem;
+    width: min(32rem, 92vw);
+}
+
+.mystery-wheel-wrap {
+    position: relative;
+    width: min(15rem, 65vw);
+    margin: 1rem auto;
+}
+
+.mystery-wheel {
+    position: relative;
+    aspect-ratio: 1;
+    border: 1px solid #333;
+    border-radius: 50%;
+    overflow: hidden;
+    box-shadow: 0 2px 8px rgba(180, 90, 120, .12);
+}
+
+.mystery-wheel span {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    color: white;
+    font-weight: 800;
+    text-shadow: 0 1px 2px #000;
+}
+
+
+.mystery-options {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+    column-gap: 1.5rem;
+}
+
+
+.mystery-wheel-hub {
+    position: absolute;
+    z-index: 2;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    background: #D984A1;
+    border: 1px solid #333;
+    box-shadow: none;
+    padding: 0;
+}
+
+.mystery-pointer {
+    position: absolute;
+    z-index: 4;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    border-left: 7px solid transparent;
+    border-right: 7px solid transparent;
+    border-top: 12px solid #ffffff;
+    pointer-events: none;
+}
