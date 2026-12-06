@@ -1883,3 +1883,88 @@ body[data-page="menu"] .item-select:focus-visible {
     font-size: 14px;
     cursor: pointer;
 }
+
+/* Kiosk drink assistant */
+#assistant-open[hidden] {
+    display: none;
+}
+
+#assistant-open {
+    display: inline-flex;
+    align-items: center;
+    margin-block-end: 1rem;
+}
+
+.assistant-panel {
+    padding: 1rem;
+}
+
+#assistant-log {
+    max-height: 34vh;
+    min-height: 5rem;
+    overflow: auto;
+    overflow-wrap: anywhere;
+    padding: 0.75rem;
+    border: 1px solid #576273;
+    border-radius: 0.5rem;
+}
+
+#assistant-log p {
+    margin: 0 0 0.75rem;
+    white-space: pre-wrap;
+}
+
+#assistant-log p:last-child {
+    margin-bottom: 0;
+}
+
+#assistant-form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 1rem;
+}
+
+#assistant-form label {
+    flex-basis: 100%;
+}
+
+#assistant-message {
+    flex: 1 1 12rem;
+    min-width: 0;
+    min-height: 48px;
+    padding: 0.5rem;
+    border: 1px solid #576273;
+    border-radius: 0.5rem;
+    font: inherit;
+}
+
+#assistant-send,
+#assistant-close,
+#assistant-open {
+    min-width: 48px;
+    min-height: 48px;
+    font: inherit;
+    cursor: pointer;
+}
+
+#assistant-open,
+#assistant-send {
+    background: #18396b;
+    color: #fff;
+    font-weight: 700;
+}
+
+#assistant-send[aria-disabled="true"] {
+    cursor: wait;
+}
+
+#assistant-status:empty {
+    margin: 0;
+}
+
+#assistant-open:focus-visible,
+.assistant-dialog :focus-visible {
+    outline: 3px solid #184799;
+    outline-offset: 3px;
+}

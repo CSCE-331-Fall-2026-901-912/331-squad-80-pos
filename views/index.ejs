@@ -11,6 +11,8 @@
     <title data-i18n="Drink Menu">Drink Menu</title>
     <link rel="stylesheet" href="/css/style.css">
     <link rel="stylesheet" href="/css/mystery-drink.css">
+    <link rel="stylesheet" href="/css/assistant.css">
+    <script src="/js/assistant.js" defer></script>
     <script src="/js/translation.js" defer></script>
     <script src="/js/mystery-drink.js" defer></script>
     <script src="/js/client.js" defer></script>
@@ -37,6 +39,7 @@
 
     <main class="main-layout main-layout-with-sidebar">
         <div class="center-banner">
+            <%- include('partials/assistant') %>
             <nav id="menu-category-nav" class="menu-category-nav" aria-label="Drink categories" data-i18n-aria-label="Drink categories" hidden>
                 <% menuCategories.forEach(function(cat) { %>
                     <button

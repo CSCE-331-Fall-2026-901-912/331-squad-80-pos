@@ -1,0 +1,22 @@
+<button type="button" id="assistant-open" class="checkout-btn" aria-haspopup="dialog"
+    data-i18n="Drink assistant" hidden>Drink assistant</button>
+
+<dialog id="assistant-dialog" class="customization-dialog assistant-dialog" aria-labelledby="assistant-title">
+    <div class="assistant-panel">
+        <div class="dialog-heading">
+            <h2 id="assistant-title" data-i18n="Drink assistant">Drink assistant</h2>
+            <button type="button" id="assistant-close" class="dialog-close"
+                aria-label="Close drink assistant" data-i18n-aria-label="Close drink assistant">&times;</button>
+        </div>
+        <p id="assistant-help" data-i18n="Ask about drinks, prices, or toppings. Please keep personal details out of the chat.">Ask about drinks, prices, or toppings. Please keep personal details out of the chat.</p>
+        <div id="assistant-log" role="log" aria-labelledby="assistant-title" aria-relevant="additions"
+            tabindex="0"></div>
+        <form id="assistant-form">
+            <label for="assistant-message" data-i18n="Your question">Your question</label>
+            <input id="assistant-message" type="text" maxlength="500" autocomplete="off"
+                aria-describedby="assistant-help" required autofocus>
+            <button type="submit" id="assistant-send" class="checkout-btn" data-i18n="Send">Send</button>
+        </form>
+        <p id="assistant-status" role="status" aria-atomic="true" lang="en"></p>
+    </div>
+</dialog>

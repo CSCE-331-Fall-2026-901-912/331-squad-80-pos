@@ -6,6 +6,7 @@ const { rateLimit } = require('express-rate-limit');
 const { createHmac, randomInt, scrypt, timingSafeEqual } = require('node:crypto');
 const { promisify } = require('node:util');
 const { registerCustomerApi } = require('./customer-api');
+const { createAssistantRouter } = require('./assistant-api');
 require('dotenv').config();
 
 // Create express app
@@ -21,8 +22,8 @@ const port = process.env.PORT || 3000;
 // Set up view engine and static files directory
 app.set("view engine", "ejs");
 app.use(express.static('public'));
-app.use(express.json());
-app.use(express.urlencoded({ extended: false }));
+// app.use(express.json());
+// app.use(express.urlencoded({ extended: false }));
 
 // Create database pool
 const pool = new Pool({
@@ -60,6 +61,34 @@ if (appUrl.origin !== appOrigin ||
     (process.env.NODE_ENV === 'production' && !secureCookie)) {
     throw new Error('APP_ORIGIN must be the site origin. Production requires HTTPS.');
 }
+
+// Add-on prices in cents; keep in sync with ADD_ONS in public/js/client.js
+const ADD_ON_PRICES = {
+    'boba': 50,
+    'grass-jelly': 50,
+    'pudding': 50,
+    'aloe-vera': 50,
+    'lychee-jelly': 50,
+    'coconut-jelly': 50,
+    'crystal-boba': 50,
+    'cheese-foam': 100
+};
+
+const MYSTERY_PRICE_CENTS = 850;
+const MYSTERY_CATEGORIES = ['Milk Tea', 'Fruit & Green Tea', 'Slush & Latte', 'Seasonal'];
+const SUGAR_LEVELS = ['0%', '25%', '50%', '75%', '100%'];
+const ICE_LEVELS = ['No ice', 'Less ice', 'Regular ice', 'Extra ice'];
+
+app.use('/api/kiosk/assistant', createAssistantRouter({
+    pool,
+    appOrigin,
+    sugarLevels: SUGAR_LEVELS,
+    iceLevels: ICE_LEVELS,
+    addOnPrices: ADD_ON_PRICES
+}));
+
+app.use(express.json());
+app.use(express.urlencoded({ extended: false }));
 
 function parsePasswordHash(value) {
     const [saltHex, hashHex] = value.split(':');
@@ -347,22 +376,7 @@ app.get('/checkout', (req, res) => {
     res.render('checkout');
 });
 
-// Add-on prices in cents; keep in sync with ADD_ONS in public/js/client.js
-const ADD_ON_PRICES = {
-    'boba': 50,
-    'grass-jelly': 50,
-    'pudding': 50,
-    'aloe-vera': 50,
-    'lychee-jelly': 50,
-    'coconut-jelly': 50,
-    'crystal-boba': 50,
-    'cheese-foam': 100
-};
 
-const MYSTERY_PRICE_CENTS = 850;
-const MYSTERY_CATEGORIES = ['Milk Tea', 'Fruit & Green Tea', 'Slush & Latte', 'Seasonal'];
-const SUGAR_LEVELS = ['0%', '25%', '50%', '75%', '100%'];
-const ICE_LEVELS = ['No ice', 'Less ice', 'Regular ice', 'Extra ice'];
 
 const GUEST_CUSTOMER_ID = 0;
 const DEFAULT_EMPLOYEE_ID = 1;
