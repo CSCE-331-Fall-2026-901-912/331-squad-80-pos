@@ -16,12 +16,15 @@
     <script src="/js/translation.js" defer></script>
     <script src="/js/mystery-drink.js" defer></script>
     <script src="/js/client.js" defer></script>
+    <script src="/js/weather.js" defer></script>
 </head>
 <body data-page="menu">
     <header class="navbar">
         <a class="logo" href="/" aria-label="Drink menu" data-i18n-aria-label="Drink menu">
             <span data-i18n="Menu">Menu</span>
         </a>
+
+        <p id="kiosk-weather" class="kiosk-weather" aria-live="polite" hidden></p>
 
         <nav class="nav-links" aria-label="Main" data-i18n-aria-label="Main">
             <a class="nav-link" href="/orders" data-i18n="Orders">Orders</a>
