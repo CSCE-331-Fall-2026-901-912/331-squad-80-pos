@@ -445,7 +445,6 @@ function renderCheckout(cart, confirmedOrder = null) {
     if (confirmButton) confirmButton.hidden = confirmed || cart.length === 0;
     if (startNewOrder) startNewOrder.hidden = !confirmed;
     if (storageError) storageError.hidden = !cartStorageUnavailable;
-
     let orderTotalCents = 0;
     cart.forEach((line, index) => {
         const addonTotal = addonsTotalCents(line.addons);
@@ -502,6 +501,7 @@ function renderCheckout(cart, confirmedOrder = null) {
     });
 
     totalPrice.textContent = formatMoney(orderTotalCents);
+    if (!confirmed && cart.length > 0) setupCheckoutRewards();
 
     confirmButton?.addEventListener('click', async () => {
         if (cart.length === 0 || confirmButton.disabled) return;
@@ -556,6 +556,93 @@ function renderCheckout(cart, confirmedOrder = null) {
             }
         }
     });
+}
+
+function setupCheckoutRewards() {
+    const dialog = document.getElementById('checkout-rewards-dialog');
+    const emailInput = document.getElementById('checkout-rewards-email');
+    const status = document.getElementById('checkout-rewards-status');
+    const accountPanel = document.getElementById('checkout-rewards-account');
+    const joinPanel = document.getElementById('checkout-rewards-join');
+    const continueButton = document.getElementById('checkout-rewards-continue');
+
+    function showAccount(account, created = false) {
+        accountPanel.hidden = false;
+        joinPanel.hidden = true;
+        document.getElementById('checkout-rewards-balance').textContent =
+            `${account.email}: ${account.pointsBalance} points. ` +
+            (account.pointsBalance >= 500
+                ? `${Math.floor(account.pointsBalance / 500)} free drink${account.pointsBalance >= 1000 ? 's' : ''} available.`
+                : `${500 - account.pointsBalance} points until a free drink.`);
+        status.textContent = created ? 'Rewards account created.' : 'Rewards account found.';
+        continueButton.disabled = false;
+    }
+
+    document.getElementById('checkout-rewards-skip').addEventListener('click', () => dialog.close());
+    continueButton.addEventListener('click', () => dialog.close());
+    dialog.addEventListener('cancel', event => {
+        event.preventDefault();
+        dialog.close();
+    });
+
+    document.getElementById('checkout-rewards-lookup').addEventListener('submit', async event => {
+        event.preventDefault();
+        accountPanel.hidden = true;
+        joinPanel.hidden = true;
+        continueButton.disabled = true;
+        status.textContent = '';
+        const button = event.currentTarget.querySelector('button[type="submit"]');
+        button.disabled = true;
+
+        try {
+            const response = await fetch('/api/rewards/lookup', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email: emailInput.value.trim() })
+            });
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) {
+                status.textContent = data.error || 'Could not look up that email.';
+            } else if (data.account) {
+                emailInput.value = data.account.email;
+                showAccount(data.account);
+            } else {
+                joinPanel.hidden = false;
+            }
+        } catch {
+            status.textContent = 'Network error looking up rewards.';
+        } finally {
+            button.disabled = false;
+        }
+    });
+
+    document.getElementById('checkout-rewards-create').addEventListener('click', async event => {
+        const button = event.currentTarget;
+        button.disabled = true;
+        status.textContent = '';
+
+        try {
+            const response = await fetch('/api/rewards/accounts', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email: emailInput.value.trim() })
+            });
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) {
+                status.textContent = data.error || 'Could not create the rewards account.';
+            } else {
+                emailInput.value = data.account.email;
+                showAccount(data.account, data.created);
+            }
+        } catch {
+            status.textContent = 'Network error creating rewards account.';
+        } finally {
+            button.disabled = false;
+        }
+    });
+
+    dialog.showModal();
+    emailInput.focus();
 }
 
 function appendChoice(list, text) {

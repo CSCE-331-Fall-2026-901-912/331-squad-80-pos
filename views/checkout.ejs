@@ -5,6 +5,18 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Review Order | Menu</title>
     <link rel="stylesheet" href="/css/style.css">
+    <style>
+        .checkout-rewards-dialog { border: 0; padding: 0; border-radius: 12px; width: min(32rem, calc(100% - 2rem)); box-shadow: 0 8px 32px rgba(0,0,0,.25); }
+        .checkout-rewards-dialog::backdrop { background: rgba(0,0,0,.55); }
+        .checkout-rewards-content { padding: 1.5rem; }
+        .checkout-rewards-content h2 { margin-top: 0; }
+        .checkout-rewards-content input[type="email"], .checkout-rewards-content input[type="number"] { box-sizing: border-box; min-height: 2.75rem; padding: .55rem .7rem; font-size: 1rem; }
+        .checkout-rewards-content input[type="email"] { width: 100%; }
+        .checkout-rewards-actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1rem; }
+        .checkout-rewards-actions button, .checkout-rewards-lookup { min-height: 2.75rem; padding: .55rem .9rem; font: inherit; font-weight: 700; cursor: pointer; }
+        .checkout-rewards-account, .checkout-rewards-join { margin-top: 1rem; padding: .85rem; border: 1px solid #c9d6df; border-radius: 8px; }
+        .checkout-rewards-status { min-height: 1.5rem; }
+    </style>
     <script src="/js/client.js" defer></script>
 </head>
 <body data-page="checkout">
@@ -58,5 +70,31 @@
             </div>
         </section>
     </main>
+
+    <dialog id="checkout-rewards-dialog" class="checkout-rewards-dialog" aria-labelledby="checkout-rewards-title">
+        <div class="checkout-rewards-content">
+            <h2 id="checkout-rewards-title">Rewards account</h2>
+            <p>Look up your email to see your rewards balance or create an account. This page sends your order to the store but does not take payment. Use the same email where you pay to earn points or redeem a free drink. You can skip this step.</p>
+            <form id="checkout-rewards-lookup" novalidate>
+                <label for="checkout-rewards-email">Email address</label>
+                <input id="checkout-rewards-email" type="email" autocomplete="email" maxlength="254" required>
+                <div class="checkout-rewards-actions">
+                    <button class="checkout-rewards-lookup" type="submit">Look up account</button>
+                </div>
+            </form>
+            <p id="checkout-rewards-status" class="checkout-rewards-status" role="status" aria-live="polite" aria-atomic="true"></p>
+            <section id="checkout-rewards-account" class="checkout-rewards-account" hidden>
+                <strong id="checkout-rewards-balance"></strong>
+            </section>
+            <section id="checkout-rewards-join" class="checkout-rewards-join" hidden>
+                <p>No account was found for that email. Create an email-only rewards account?</p>
+                <button id="checkout-rewards-create" class="checkout-rewards-lookup" type="button">Create rewards account</button>
+            </section>
+            <div class="checkout-rewards-actions">
+                <button id="checkout-rewards-skip" type="button">Skip rewards</button>
+                <button id="checkout-rewards-continue" type="button" disabled>Continue to order</button>
+            </div>
+        </div>
+    </dialog>
 </body>
 </html>
