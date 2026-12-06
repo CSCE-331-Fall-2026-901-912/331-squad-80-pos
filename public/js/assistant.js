@@ -5,28 +5,40 @@
     const input = document.querySelector('#assistant-message');
     const send = document.querySelector('#assistant-send');
     const log = document.querySelector('#assistant-log');
+    const welcome = document.querySelector('#assistant-welcome');
+    const conversation = document.querySelector('#assistant-conversation');
     const status = document.querySelector('#assistant-status');
     let history = [];
     let pending;
 
-    function appendMessage(speaker, text, language) {
+    function appendMessage(role, text, language) {
         const line = document.createElement('p');
+        line.className = 'assistant-message';
+        if (role === 'user') line.classList.add('assistant-message--user');
         const label = document.createElement('strong');
         label.lang = 'en';
-        label.textContent = speaker + ': ';
+        label.textContent = role === 'user' ? 'You' : 'Assistant';
 
         const message = document.createElement('span');
         message.lang = language;
         message.textContent = text;
         line.append(label, message);
 
-        const followLatest = log.scrollHeight - log.scrollTop - log.clientHeight < 24;
         log.append(line);
-        if (followLatest) log.scrollTop = log.scrollHeight;
+        return line;
     }
 
     opener.hidden = false;
-    opener.addEventListener('click', () => dialog.showModal());
+    opener.addEventListener('click', () => {
+        dialog.showModal();
+        input.focus();
+    });
+    for (const prompt of dialog.querySelectorAll('[data-assistant-prompt]')) {
+        prompt.addEventListener('click', () => {
+            input.value = prompt.textContent.trim();
+            input.focus();
+        });
+    }
     document.querySelector('#assistant-close').addEventListener('click', () => dialog.close());
 
     dialog.addEventListener('close', () => {
@@ -36,6 +48,8 @@
         form.reset();
         send.removeAttribute('aria-disabled');
         log.replaceChildren();
+        log.hidden = true;
+        welcome.hidden = false;
         status.textContent = '';
         opener.focus();
     });
@@ -56,6 +70,12 @@
         pending = request;
         send.setAttribute('aria-disabled', 'true');
         status.textContent = 'Getting a reply…';
+        welcome.hidden = true;
+        log.hidden = false;
+        const outgoing = appendMessage('user', message, language);
+        conversation.scrollTop = conversation.scrollHeight;
+        input.value = '';
+        let completed = false;
 
         try {
             const response = await fetch('/api/kiosk/assistant', {
@@ -76,15 +96,16 @@
                 return;
             }
 
-            appendMessage('You', message, language);
-            appendMessage('Assistant', result.reply, result.language);
+            const atLatest = conversation.scrollHeight - conversation.scrollTop - conversation.clientHeight < 24;
+            appendMessage('model', result.reply, result.language);
+            if (atLatest) conversation.scrollTop = conversation.scrollHeight;
+            completed = true;
             history = [
                 ...history,
                 { role: 'user', text: message },
                 { role: 'model', text: result.reply }
             ].slice(-6);
 
-            if (input.value.trim() === message) input.value = '';
             status.textContent = '';
         } catch {
             if (pending === request && dialog.open) {
@@ -94,6 +115,14 @@
             if (pending === request) {
                 pending = undefined;
                 send.removeAttribute('aria-disabled');
+                if (!completed) {
+                    outgoing.remove();
+                    if (!input.value) input.value = message;
+                    if (!history.length) {
+                        log.hidden = true;
+                        welcome.hidden = false;
+                    }
+                }
             }
         }
     });
