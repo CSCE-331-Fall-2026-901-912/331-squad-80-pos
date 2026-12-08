@@ -189,12 +189,10 @@ p {
 }
 
 .menu-category-nav {
-    position: sticky;
-    top: 4rem;
-    z-index: 5;
+    position: relative;
     display: flex;
     gap: 0.55rem;
-    margin: calc(0px - clamp(1.1rem, 3vw, 2.25rem)) calc(0px - clamp(1.1rem, 3vw, 2.25rem)) 1.55rem;
+    margin: 1rem calc(0px - clamp(1.1rem, 3vw, 2.25rem)) 1.55rem;
     padding: 0.85rem clamp(1.1rem, 3vw, 2.25rem);
     overflow-x: auto;
     border-bottom: 1px solid var(--line);
@@ -1387,10 +1385,6 @@ p {
 :where(body[data-page="menu"], body[data-page="checkout"]) .back-to-categories {
     display: inline-flex;
     align-items: center;
-}
-
-.menu-category-nav {
-    top: 5rem;
 }
 
 .quantity-controls button {

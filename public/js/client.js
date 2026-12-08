@@ -1107,7 +1107,6 @@ function renderCheckout(cart, confirmedOrder = null) {
     emptyState.hidden = cart.length > 0;
     itemsContainer.hidden = cart.length === 0;
     totalRow.hidden = cart.length === 0;
-<<<<<<< HEAD
     if (confirmation) confirmation.hidden = !confirmed;
     if (orderNumber) orderNumber.textContent = confirmedOrder?.orderId ? `#${confirmedOrder.orderId}` : '';
     if (eyebrow) eyebrow.textContent = confirmed ? 'Receipt' : 'Almost ready';
@@ -1116,49 +1115,6 @@ function renderCheckout(cart, confirmedOrder = null) {
     if (confirmButton) confirmButton.hidden = confirmed || cart.length === 0;
     if (startNewOrder) startNewOrder.hidden = !confirmed;
     if (storageError) storageError.hidden = !cartStorageUnavailable;
-=======
-
-    if (confirmation) {
-        confirmation.hidden = !confirmed;
-    }
-
-    if (orderNumber) {
-        orderNumber.textContent = confirmedOrder?.orderId
-            ? `#${confirmedOrder.orderId}`
-            : '';
-    }
-
-    if (eyebrow) {
-        setRuntimeText(
-            eyebrow,
-            confirmed ? 'Receipt' : 'Almost ready'
-        );
-    }
-
-    if (heading) {
-        setRuntimeText(
-            heading,
-            confirmed ? 'Your receipt' : 'Review your order'
-        );
-    }
-
-    if (actions) {
-        actions.hidden = cart.length === 0;
-    }
-
-    if (confirmButton) {
-        confirmButton.hidden = confirmed || cart.length === 0;
-    }
-
-    if (startNewOrder) {
-        startNewOrder.hidden = !confirmed;
-    }
-
-    if (storageError) {
-        storageError.hidden = !cartStorageUnavailable;
-    }
-
->>>>>>> 9f3ea94c346e8e33cb40b48d4b385850fc3582e6
     let orderTotalCents = 0;
 
     cart.forEach((line, index) => {
@@ -1373,7 +1329,6 @@ function renderCheckout(cart, confirmedOrder = null) {
     });
 }
 
-<<<<<<< HEAD
 function setupCheckoutRewards() {
     const dialog = document.getElementById('checkout-rewards-dialog');
     const emailInput = document.getElementById('checkout-rewards-email');
@@ -1460,12 +1415,6 @@ function setupCheckoutRewards() {
     dialog.showModal();
     emailInput.focus();
 }
-=======
-
-/* --------------------------------------------------
-   CHECKOUT HELPER FUNCTIONS
--------------------------------------------------- */
->>>>>>> 9f3ea94c346e8e33cb40b48d4b385850fc3582e6
 
 function appendChoice(list, text) {
     const item = document.createElement('li');
