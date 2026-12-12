@@ -156,6 +156,11 @@ registerStaffGoogleAuth(app, {
     appOrigin,
     clientId: process.env.GOOGLE_CLIENT_ID,
     clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+    staffPasswordHashes: {
+        manager: process.env.MANAGER_PASSWORD_HASH || process.env.CASHIER_PASSWORD_HASH,
+        kitchen: process.env.KITCHEN_PASSWORD_HASH,
+        cashier: process.env.CASHIER_PASSWORD_HASH
+    },
     limitStaffLogin,
     logout
 });
@@ -173,6 +178,9 @@ for (const [home, hasAccess] of [
         return res.status(401).send('Staff sign-in required.');
     });
 }
+
+const { recordInventoryUsage, registerInventory } = require('./inventory');
+registerInventory(app, pool);
 
 const { registerSalesReport } = require('./sales-report');
 registerSalesReport(app, pool);
@@ -816,6 +824,13 @@ async function handleOrder(req, res, customerAccountId = null) {
         );
 
         const orderId = orderRes.rows[0].order_id;
+        const inventoryShortages = await recordInventoryUsage(client, orderId, parsed);
+        if (inventoryShortages.length) {
+            await client.query('ROLLBACK');
+            return res.status(409).json({
+                error: 'Insufficient ingredient or supply inventory: ' + inventoryShortages.join(', ') + '.'
+            });
+        }
 
         // -----------------------------------------
         // 8. Insert individual order details

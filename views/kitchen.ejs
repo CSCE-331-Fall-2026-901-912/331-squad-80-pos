@@ -19,6 +19,7 @@
         label: 'Kitchen',
         action: '/kitchen/auth/google',
         disabled: !googleConfigured,
+        passwordAction: passwordConfigured ? '/kitchen/login' : null,
         loginError
     }) %>
     <% } else { %>

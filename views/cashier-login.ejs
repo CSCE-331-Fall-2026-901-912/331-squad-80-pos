@@ -12,6 +12,7 @@
         label: 'Cashier',
         action: '/cashier/auth/google',
         disabled: !googleConfigured,
+        passwordAction: passwordConfigured ? '/cashier/login' : null,
         loginError
     }) %>
 </body>

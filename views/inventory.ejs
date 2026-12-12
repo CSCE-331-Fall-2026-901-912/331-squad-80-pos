@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inventory</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <script src="/js/translation.js" defer></script>
+</head>
+<body>
+    <%- include('partials/manager-header', { activePage: '/manager/inventory' }) %>
+
+    <main class="checkout-page">
+        <div class="checkout-card inventory-card">
+            <h1 data-i18n="Inventory">Inventory</h1>
+
+            <h2 data-i18n="Food and water stock">Food and water stock</h2>
+            <% if (foodAndWater.length === 0) { %>
+                <p data-i18n="No food or water items are on the menu.">No food or water items are on the menu.</p>
+            <% } else { %>
+                <div class="inventory-table-container">
+                    <table class="inventory-table">
+                        <thead>
+                            <tr>
+                                <th scope="col" data-i18n="Item">Item</th>
+                                <th scope="col" data-i18n="On hand">On hand</th>
+                                <th scope="col" data-i18n="Reorder level">Reorder level</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <% for (const item of foodAndWater) { %>
+                                <tr>
+                                    <th scope="row"><%= item.name %></th>
+                                    <td>
+                                        <%= item.quantity_in_stock %>
+                                        <% if (item.low_stock) { %><strong data-i18n="Low stock">Low stock</strong><% } %>
+                                    </td>
+                                    <td><%= item.low_stock_threshold %></td>
+                                </tr>
+                            <% } %>
+                        </tbody>
+                    </table>
+                </div>
+            <% } %>
+
+            <h2 data-i18n="Ingredients and supplies">Ingredients and supplies</h2>
+            <div class="inventory-table-container">
+                <table class="inventory-table">
+                    <thead>
+                        <tr>
+                            <th scope="col" data-i18n="Item">Item</th>
+                            <th scope="col" data-i18n="Type">Type</th>
+                            <th scope="col" data-i18n="On hand">On hand</th>
+                            <th scope="col" data-i18n="Reorder level">Reorder level</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <% for (const item of stock) { %>
+                            <tr>
+                                <th scope="row"><%= item.name %></th>
+                                <td><%= item.is_supply ? 'Supply' : 'Ingredient' %></td>
+                                <td>
+                                    <%= Number(item.quantity_on_hand) %> <%= item.unit %>
+                                    <% if (item.low_stock) { %><strong data-i18n="Low stock">Low stock</strong><% } %>
+                                </td>
+                                <td><%= Number(item.reorder_level) %> <%= item.unit %></td>
+                            </tr>
+                        <% } %>
+                    </tbody>
+                </table>
+            </div>
+
+            <h2 data-i18n="Recent inventory usage">Recent inventory usage</h2>
+            <% if (usage.length === 0) { %>
+                <p data-i18n="No inventory usage has been recorded yet.">No inventory usage has been recorded yet.</p>
+            <% } else { %>
+                <div class="inventory-table-container">
+                    <table class="inventory-table">
+                        <thead>
+                            <tr>
+                                <th scope="col" data-i18n="Order">Order</th>
+                                <th scope="col" data-i18n="Item">Item</th>
+                                <th scope="col" data-i18n="Used">Used</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <% for (const entry of usage) { %>
+                                <tr>
+                                    <td><a href="/manager/orders">#<%= entry.order_id %></a></td>
+                                    <th scope="row"><%= entry.name %></th>
+                                    <td><%= Number(entry.quantity_used) %> <%= entry.unit %></td>
+                                </tr>
+                            <% } %>
+                        </tbody>
+                    </table>
+                </div>
+            <% } %>
+        </div>
+    </main>
+</body>
+</html>
